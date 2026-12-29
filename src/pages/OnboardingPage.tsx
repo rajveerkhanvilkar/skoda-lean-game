@@ -163,7 +163,7 @@ export const OnboardingPage: React.FC = () => {
                 marginTop: 4,
               }}
             >
-              <PixarRobotAvatar size={156} talking={talking} />
+              <PixarRobotAvatar size={156} talking={talking} message={activeBubble} />
             </button>
           </div>
 

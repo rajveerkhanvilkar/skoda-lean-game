@@ -78,7 +78,7 @@ export const JoinPage: React.FC = () => {
             </div>
 
             <div className="mascot-glow" style={{ flexShrink: 0 }}>
-              <PixarRobotAvatar size={102} />
+              <PixarRobotAvatar size={102} mood="coach" />
             </div>
           </div>
         </header>

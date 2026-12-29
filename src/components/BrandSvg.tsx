@@ -216,8 +216,8 @@ export const MascotSvg: React.FC<{
   </svg>
 );
 
-/** 3D Pixar Car-Robot Hero Avatar (real 3D CGI render framed cleanly) */
-export const PixarRobotAvatar: React.FC<{
+/** Static backup of PixarRobotAvatar (preserved for instant revert if requested) */
+export const StaticPixarRobotAvatar: React.FC<{
   size?: number | string;
   talking?: boolean;
   className?: string;
@@ -256,6 +256,325 @@ export const PixarRobotAvatar: React.FC<{
     />
   </div>
 );
+
+export type RobotMood = 'idle' | 'greet' | 'coach' | 'celebrate' | 'warn' | 'curious';
+
+export function inferRobotMood(text?: string | null, talking = false): RobotMood {
+  const s = (text || '').trim();
+  if (!s) return talking ? 'greet' : 'idle';
+  if (
+    /\b(wrong|oops|ouch|crash|collision|hazard|hit|missed|damage|careful|beware|danger|alert|heart|lost|mistake|blocked|overflow|stuck|galat|chook|bachke|bacho|sambhal|dhakka|nuksan|fail|retry|avoid|watch out|don't|stop)\b|गलत|धोका|सावधान|चूक|टक्कर/i.test(
+      s,
+    )
+  ) {
+    return 'warn';
+  }
+  if (
+    /\b(bravo|awesome|perfect|great|excellent|super|clean|congrats|congratulations|milestone|winner|champion|hero|fast|combo|streak|complete|completed|mastered|shabash|wah|kamaal|badhai|bhari|mast|zabardast|100%|zero waste|well done|shift over)\b|शाबाश|कमाल|बधाई|भारी|मस्त/i.test(
+      s,
+    )
+  ) {
+    return 'celebrate';
+  }
+  if (
+    /\?|\b(why|what|which|how|guess|wonder|think|mystery|kya|kaise|kyu|kaun|kaunsa|kasa|kay)\b|क्या|कैसे|क्यों|काय|कसे/i.test(
+      s,
+    )
+  ) {
+    return 'curious';
+  }
+  if (
+    /\b(hello|hi|hey|welcome|namaste|namaskar|ready|start|let's go|lets go|lean arena|rajveer|chalo|shuru|tap to|tap me)\b|नमस्ते|नमस्कार|स्वागत/i.test(
+      s,
+    )
+  ) {
+    return 'greet';
+  }
+  return 'coach';
+}
+
+function hashSentenceVariant(text?: string | null): 0 | 1 | 2 {
+  if (!text) return 0;
+  let h = 0;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) >>> 0;
+  }
+  return (h % 3) as 0 | 1 | 2;
+}
+
+/** Animated Articulated 3D Transformer Car-Robot Avatar built from real 3D mascot layers */
+export const PixarRobotAvatar: React.FC<{
+  size?: number | string;
+  talking?: boolean;
+  className?: string;
+  ringColor?: string;
+  mood?: 'auto' | RobotMood;
+  message?: string | null;
+}> = ({ size = 160, talking = false, className = '', ringColor = '#78faae', mood = 'auto', message }) => {
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const resolvedMood: RobotMood = mood !== 'auto' ? mood : inferRobotMood(message, talking);
+  const variant = hashSentenceVariant(message);
+
+  let pose = 'idle';
+  if (talking) {
+    if (resolvedMood === 'coach' || resolvedMood === 'idle') {
+      pose = variant === 0 ? 'coach0' : variant === 1 ? 'coach1' : 'coach2';
+    } else if (resolvedMood === 'greet') {
+      pose = variant === 1 ? 'greet1' : 'greet0';
+    } else if (resolvedMood === 'celebrate') {
+      pose = variant === 1 ? 'celebrate1' : 'celebrate0';
+    } else if (resolvedMood === 'curious') {
+      pose = variant === 1 ? 'curious1' : 'curious0';
+    } else {
+      pose = 'warn';
+    }
+  }
+
+  const haloColor =
+    resolvedMood === 'warn'
+      ? 'rgba(255, 107, 74, 0.48)'
+      : resolvedMood === 'celebrate'
+        ? 'rgba(246, 177, 67, 0.52)'
+        : 'rgba(120, 250, 174, 0.42)';
+
+  const vocalGradId = `talkVocalGlow-${uid}`;
+  const warnVocalGradId = `warnVocalGlow-${uid}`;
+  const mintBeamId = `headlightMint-${uid}`;
+  const warnBeamId = `headlightWarn-${uid}`;
+  const goldBeamId = `headlightGold-${uid}`;
+
+  const activeBeamUrl =
+    resolvedMood === 'warn'
+      ? `url(#${warnBeamId})`
+      : resolvedMood === 'celebrate'
+        ? `url(#${goldBeamId})`
+        : `url(#${mintBeamId})`;
+
+  return (
+    <div
+      className={className}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: '999px',
+        background:
+          resolvedMood === 'warn'
+            ? 'radial-gradient(circle at 50% 34%, #fff8f6 0%, #fde6df 65%, #f5c3b5 100%)'
+            : resolvedMood === 'celebrate'
+              ? 'radial-gradient(circle at 50% 34%, #ffffff 0%, #eefce5 62%, #d4f4be 100%)'
+              : 'radial-gradient(circle at 50% 34%, #ffffff 0%, #defaec 65%, #aeeed0 100%)',
+        border: ringColor === 'transparent' ? 'none' : `3.5px solid ${ringColor}`,
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: talking
+          ? `0 0 0 6px ${haloColor}, 0 12px 28px rgba(0,0,0,0.45)`
+          : '0 10px 24px rgba(0,0,0,0.38)',
+        transform: talking
+          ? resolvedMood === 'celebrate'
+            ? 'scale(1.06)'
+            : 'scale(1.04)'
+          : 'scale(1)',
+        transition: 'transform 0.22s ease, box-shadow 0.22s ease, background 0.25s ease',
+        flexShrink: 0,
+      }}
+    >
+      <svg
+        viewBox="108 76 798 760"
+        style={{ width: '102%', height: '102%', display: 'block' }}
+        role="img"
+        aria-label="Škoda Transformer Bot"
+      >
+        <defs>
+          <radialGradient id={vocalGradId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#78faae" stopOpacity="0.95" />
+            <stop offset="65%" stopColor="#27c06d" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#27c06d" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={warnVocalGradId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ffb39e" stopOpacity="0.95" />
+            <stop offset="65%" stopColor="#e2231a" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#e2231a" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={mintBeamId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+            <stop offset="55%" stopColor="#78faae" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#78faae" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={warnBeamId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fff4ee" stopOpacity="0.92" />
+            <stop offset="55%" stopColor="#ff6b4a" stopOpacity="0.58" />
+            <stop offset="100%" stopColor="#ff6b4a" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={goldBeamId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+            <stop offset="55%" stopColor="#f6b143" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#f6b143" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Main Breathing Torso Coordinate Container */}
+        <g
+          className={`bot-torso-${pose}`}
+          style={{ transformBox: 'view-box', transformOrigin: '512px 580px' }}
+        >
+          {/* 1. Back Gullwing Car Door Wings */}
+          <g
+            className={`bot-door-l-${pose}`}
+            style={{ transformBox: 'view-box', transformOrigin: '412px 298px' }}
+          >
+            <image href="/art/bot-rig/door-l.png" x="0" y="0" width="1024" height="1024" />
+          </g>
+          <g
+            className={`bot-door-r-${pose}`}
+            style={{ transformBox: 'view-box', transformOrigin: '642px 296px' }}
+          >
+            <image href="/art/bot-rig/door-r.png" x="0" y="0" width="1024" height="1024" />
+          </g>
+
+          {/* 2. Articulated Left Mechanical Arm */}
+          <g
+            className={`bot-arm-l-${pose}`}
+            style={{ transformBox: 'view-box', transformOrigin: '348px 376px' }}
+          >
+            <image href="/art/bot-rig/arm-l.png" x="0" y="0" width="1024" height="1024" />
+          </g>
+
+          {/* 3. Articulated Right Mechanical Arm */}
+          <g
+            className={`bot-arm-r-${pose}`}
+            style={{ transformBox: 'view-box', transformOrigin: '674px 368px' }}
+          >
+            <image href="/art/bot-rig/arm-r.png" x="0" y="0" width="1024" height="1024" />
+          </g>
+
+          {/* 4. Glossy Red Supercar Hood Chest, Waist & Legs */}
+          <image href="/art/bot-rig/body.png" x="0" y="0" width="1024" height="1024" />
+
+          {/* Dynamic Mood Headlight Flares when active */}
+          {talking && (
+            <g>
+              <circle cx="384" cy="410" r={resolvedMood === 'celebrate' ? 40 : 34} fill={activeBeamUrl} />
+              <circle cx="576" cy="402" r={resolvedMood === 'celebrate' ? 40 : 34} fill={activeBeamUrl} />
+            </g>
+          )}
+
+          {/* 5. Articulated Helmet Head + Dynamic Mood Expressions + Blinking Eyelids + Talking Jaw */}
+          <g
+            className={`bot-head-${pose}`}
+            style={{ transformBox: 'view-box', transformOrigin: '528px 282px' }}
+          >
+            <image href="/art/bot-rig/head.png" x="0" y="0" width="1024" height="1024" />
+
+            {/* Happy ^ ^ Glowing Optic Arcs on Celebrate */}
+            {resolvedMood === 'celebrate' && (
+              <g>
+                <rect x="464" y="179" width="54" height="44" rx="16" fill="#0d221c" />
+                <rect x="540" y="179" width="54" height="44" rx="16" fill="#0d221c" />
+                <path
+                  d="M472 208 Q491 182 510 208"
+                  fill="none"
+                  stroke="#78faae"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M548 208 Q567 182 586 208"
+                  fill="none"
+                  stroke="#78faae"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+              </g>
+            )}
+
+            {/* Smooth natural robotic eyelid blink when eyes are open */}
+            {resolvedMood !== 'celebrate' && (
+              <>
+                <rect
+                  className="bot-eyelid"
+                  x="466"
+                  y="181"
+                  width="50"
+                  height="42"
+                  rx="16"
+                  fill="#8c1618"
+                  style={{ transformBox: 'view-box', transformOrigin: '491px 181px' }}
+                />
+                <rect
+                  className="bot-eyelid"
+                  x="542"
+                  y="181"
+                  width="50"
+                  height="42"
+                  rx="16"
+                  fill="#8c1618"
+                  style={{ transformBox: 'view-box', transformOrigin: '567px 181px' }}
+                />
+              </>
+            )}
+
+            {/* Warn Expression: Amber Eye Tint + Stern V-Shaped Brow Armor Plates */}
+            {resolvedMood === 'warn' && (
+              <g>
+                <rect x="467" y="183" width="48" height="36" rx="14" fill="#ff6b4a" opacity="0.34" />
+                <rect x="543" y="183" width="48" height="36" rx="14" fill="#ff6b4a" opacity="0.34" />
+                <polygon points="462,175 519,192 516,202 462,188" fill="#6b0f12" stroke="#3a0709" strokeWidth="2" />
+                <polygon points="596,175 539,192 542,202 596,188" fill="#6b0f12" stroke="#3a0709" strokeWidth="2" />
+              </g>
+            )}
+
+            {/* Curious Expression: Asymmetric Raised Brow + Focused Visor Plate */}
+            {resolvedMood === 'curious' && (
+              <g>
+                <path
+                  d="M463 176 Q491 163 517 177 L515 184 Q491 172 465 183 Z"
+                  fill="#6b0f12"
+                  stroke="#3a0709"
+                  strokeWidth="1.5"
+                />
+                <rect x="541" y="180" width="52" height="9" rx="4" fill="#6b0f12" stroke="#3a0709" strokeWidth="1.5" />
+              </g>
+            )}
+
+            {/* Coach Expression: Focused Tactical Brow Ridge */}
+            {resolvedMood === 'coach' && talking && (
+              <g opacity="0.88">
+                <rect x="464" y="178" width="52" height="7" rx="3" fill="#701012" />
+                <rect x="542" y="178" width="52" height="7" rx="3" fill="#701012" />
+              </g>
+            )}
+
+            {/* Dynamic Voice Cavity & Articulated Silver Lower Jaw while speaking */}
+            {talking && (
+              <g className="bot-talk-jaw" style={{ transformBox: 'view-box', transformOrigin: '528px 245px' }}>
+                <ellipse cx="528" cy="251" rx="34" ry="11" fill="#182028" />
+                <ellipse
+                  cx="528"
+                  cy="251"
+                  rx="28"
+                  ry="8"
+                  fill={resolvedMood === 'warn' ? `url(#${warnVocalGradId})` : `url(#${vocalGradId})`}
+                />
+                <path
+                  d={
+                    resolvedMood === 'celebrate'
+                      ? 'M490 250 Q528 275 566 250 Q556 269 528 270 Q500 269 490 250 Z'
+                      : 'M494 252 Q528 271 562 252 Q554 266 528 267 Q502 266 494 252 Z'
+                  }
+                  fill="#b8c0c8"
+                  stroke="#444c54"
+                  strokeWidth="2"
+                />
+              </g>
+            )}
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+};
 
 /** Crisp Škoda wordmark */
 export const SkodaWordmark: React.FC<{ color?: string; width?: number }> = ({
@@ -449,21 +768,12 @@ export const GameCardIcon: React.FC<{
       <svg viewBox="52 74.6 179.4 134.3" className={className}>
         <path
           fill={bg}
-          d="M189.7,208.8H52v-92.6c0-23,18.6-41.6,41.6-41.6h96c23,0,41.6,18.6,41.6,41.6v51c0,23-18.6,41.6-41.6,41.6Z"
+          d="M189.8,208.9H52.1v-92.6c0-23,18.6-41.7,41.7-41.7h96c23,0,41.6,18.6,41.6,41.7v51c0,23-18.6,41.7-41.6,41.7Z"
         />
-        <g stroke={fg} strokeWidth="3.5" fill="none">
-          <circle cx="141.7" cy="141.7" r="35" />
-          <circle cx="141.7" cy="141.7" r="20" />
-          {/* 4 Stylized teammates clasping around the circle */}
-          <path d="M118 92 l14 14 l-10 10 l-14 -14 z" fill={fg} stroke="none" />
-          <path d="M165 92 l-14 14 l10 10 l14 -14 z" fill={fg} stroke="none" />
-          <path d="M118 191 l14 -14 l-10 -10 l-14 14 z" fill={fg} stroke="none" />
-          <path d="M165 191 l-14 -14 l10 -10 l14 14 z" fill={fg} stroke="none" />
-          <circle cx="107" cy="107" r="8" fill={fg} stroke="none" />
-          <circle cx="176" cy="107" r="8" fill={fg} stroke="none" />
-          <circle cx="107" cy="176" r="8" fill={fg} stroke="none" />
-          <circle cx="176" cy="176" r="8" fill={fg} stroke="none" />
-        </g>
+        <path
+          fill={fg}
+          d="M183.3,167.3c.3-2.1-.5-4.2-2-5.7l-2.2-2.1c2.4-5.4,3.8-11.4,3.6-17.7,0-3.7-.7-7.3-1.7-10.8l1.2-1.2c2.9-3.1,3.5-7.6,1.7-11.3l8-8.4-17.5-16.7-8.2,8.6c-2.1-.3-4.2.5-5.7,2l-1.6,1.7c-5.4-2.4-11.4-3.7-17.7-3.6-4,0-7.9.8-11.5,2l-1-.9c-3.1-2.9-7.6-3.5-11.3-1.7l-8.4-8-16.7,17.5,8.6,8.2c-.3,2.1.5,4.2,2,5.7l1.9,1.8c-2.3,5.2-3.4,11-3.3,17,0,4,.8,7.9,2,11.5h0l-1.4,1.5c-2.9,3.1-3.5,7.6-1.7,11.3l-8,8.4,17.5,16.7,8.2-8.6c2.1.3,4.2-.5,5.7-2l2.3-2.4c5.2,2.3,11,3.4,17,3.3,3.7,0,7.3-.7,10.7-1.7h0l1.7,1.6c3.1,2.9,7.6,3.5,11.3,1.7l8.4,8,16.7-17.5-8.6-8.2ZM176.9,157.3l-4.1-3.9h0c1.2-3.5,1.8-7.2,1.7-11.1,0-3.8-.8-7.5-2.2-10.8l4.1-4.3.9,1.9c1.5,4,2.4,8.2,2.5,12.7.1,5.5-.9,10.7-2.9,15.5ZM169.3,150.1c-.9-.9-2.2-1.4-3.5-1.3-1.3,0-2.5.6-3.4,1.5-.8.8-1.2,1.8-1.3,2.9-1,.2-2,.6-2.8,1.4-.8.8-1.2,1.8-1.3,2.9-1,.2-2,.6-2.8,1.4-.8.8-1.2,1.8-1.3,2.9-1,.2-2,.6-2.8,1.4-.9.9-1.4,2.2-1.3,3.5,0,1.3.6,2.5,1.5,3.4l1,1c-2.7.9-5.5,1.4-8.5,1.5-3,0-5.8-.3-8.6-1.1l.9-1c.9-1,1.4-2.2,1.3-3.5,0-1.2-.5-2.5-1.5-3.4-.8-.8-1.8-1.2-2.9-1.3-.2-1.1-.6-2-1.4-2.8-.8-.8-1.8-1.2-2.9-1.3-.1-1.1-.6-2-1.4-2.8-.8-.8-1.8-1.2-2.9-1.3-.2-1-.6-2-1.4-2.8-.9-.9-2.2-1.4-3.5-1.3-1.3,0-2.5.6-3.4,1.5l-1,1h0c-.9-2.7-1.4-5.6-1.5-8.6,0-2.9.3-5.8,1-8.5h0l1.1,1c.9.9,2.2,1.4,3.5,1.3,1.3,0,2.5-.6,3.4-1.5.8-.8,1.2-1.8,1.3-2.9,1-.2,2-.6,2.8-1.4.8-.8,1.2-1.8,1.3-2.9,1-.2,2-.6,2.8-1.4.8-.8,1.2-1.8,1.3-2.9,1.1-.2,2-.6,2.8-1.4.9-.9,1.4-2.2,1.3-3.5,0-1.3-.6-2.5-1.5-3.4l-1.2-1.1c2.7-.9,5.7-1.5,8.7-1.5,3,0,5.9.3,8.7,1.1h0l-1.1,1.2c-.9.9-1.4,2.2-1.3,3.5,0,1.3.6,2.5,1.5,3.4.8.8,1.8,1.2,2.9,1.3.1,1.1.6,2,1.4,2.8.8.8,1.8,1.2,2.9,1.3.2,1.1.6,2,1.4,2.8.8.8,1.8,1.2,2.9,1.3.2,1,.6,2,1.4,2.8.9.9,2.2,1.4,3.5,1.3,1.3,0,2.5-.6,3.4-1.5l1.1-1.2c.9,2.7,1.4,5.5,1.5,8.5,0,3-.3,6-1.1,8.7l-1.1-1.1ZM162.6,106c.9-1,2.3-1.4,3.7-1l.8.2,7.3-7.7,13.2,12.6-7.6,7.9.7,1.2c1.7,2.7,1.3,6.2-.8,8.5h-.1c-.7-1.6-1.4-3.2-2.3-4.8l-.4-.9h0c0,0-2.1,2.3-2.1,2.3l-4,4.2-2.2,2.3-2,2.1c-.7.7-2,.8-2.7,0-.5-.5-.7-1.2-.5-1.9l.8-2.7-2.6.9c-.7.2-1.4,0-1.9-.4-.5-.5-.7-1.2-.5-1.9l.8-2.7-2.6.9c-.7.2-1.4,0-1.9-.4-.5-.5-.7-1.2-.5-1.9l.8-2.7-2.6.9c-.7.2-1.4,0-1.9-.4-.4-.3-.6-.8-.6-1.3,0-.5.2-1,.5-1.3l2.1-2.2,2.2-2.3,5-5.2,1.3-1.3h0l1-1.1ZM141.2,105.1c5.5-.1,10.7.9,15.5,2.9l-4.3,4.5c-3.4-1.2-7.1-1.7-11-1.6-3.9,0-7.6.9-11,2.2l-4.3-4.1,4.5-2.1c3.3-1.1,6.9-1.7,10.6-1.8ZM105,122.7c-1-.9-1.4-2.3-1-3.7l.2-.8-7.7-7.3,12.6-13.2,7.9,7.6,1.1-.7c2.7-1.7,6.1-1.4,8.4.8,0,0,0,0,0,0h.1c0,.1-5.8,2.9-5.8,2.9l8.8,8.4,2.1,2c.4.4.6.8.6,1.3,0,.5-.2,1-.5,1.4-.5.5-1.2.7-1.9.5l-2.7-.8.9,2.6c.2.7,0,1.4-.4,1.9s-1.2.7-1.9.5l-2.7-.8.9,2.6c.2.7,0,1.4-.4,1.9s-1.2.7-1.9.5l-2.7-.8.9,2.6c.2.7,0,1.4-.4,1.9-.7.7-2,.8-2.7,0l-2.1-2-2.3-2.2-4.3-4.1-2.2-2.1h0l-1.2-1.2ZM107.1,128.9l4.4,4.2c-1.1,3.4-1.7,7-1.6,10.8,0,3.9.9,7.5,2.2,10.9l-4,4.2c-2.2-4.7-3.5-9.9-3.7-15.3-.1-5.2.8-10.2,2.6-14.8ZM121.7,180.4c-.9,1-2.3,1.4-3.7,1l-.8-.2-7.3,7.7-13.2-12.6,7.6-7.9-.7-1.2c-1.7-2.7-1.3-6.2.8-8.5h.1c0-.1,2.7,5.7,2.7,5.7l.4-.4h0l2-2.1,4-4.2h0s2.2-2.3,2.2-2.3l1.9-2c.7-.7,2-.8,2.7,0,.5.5.7,1.2.5,1.9l-.8,2.7,2.6-.9c.7-.2,1.4,0,1.9.4.5.5.7,1.2.5,1.9l-.8,2.7,2.6-.9c.7-.2,1.4,0,1.9.4.5.5.7,1.2.5,1.9l-.8,2.7,2.6-.9c.7-.2,1.4,0,1.9.4.8.7.8,1.9,0,2.7l-4,4.2-3.7,3.9-2.1,2.2-1.6,1.7ZM143.1,180.4c-5.2.1-10.2-.8-14.8-2.6l3.8-4c3.4,1.1,7.1,1.7,10.9,1.6,3.8,0,7.4-.8,10.8-2.1l4,3.8c-4.5,2-9.4,3.2-14.7,3.4ZM175.2,188.8l-7.9-7.6-1.1.7c-2.7,1.7-6.2,1.3-8.5-.9h-.1c0-.1,5.8-2.9,5.8-2.9l-.6-.5h0l-.8-.8-5.2-5-2.3-2.2-2-1.9c-.4-.3-.6-.8-.6-1.3,0-.5.2-1,.5-1.4.5-.5,1.2-.7,1.9-.5l2.7.8-.9-2.6c-.2-.7,0-1.4.4-1.9s1.2-.7,1.9-.5l2.7.8-.9-2.6c-.2-.7,0-1.4.4-1.9.5-.5,1.2-.7,1.9-.5l2.7.8-.9-2.6c-.2-.7,0-1.4.4-1.9.7-.7,2-.8,2.7,0l2.1,2,2.3,2.2,3.9,3.8,2.2,2.1,1.5,1.5c1,.9,1.4,2.3,1,3.7l-.2.8,7.7,7.3-12.6,13.2Z"
+        />
       </svg>
     );
   }

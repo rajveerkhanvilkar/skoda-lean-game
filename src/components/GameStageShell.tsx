@@ -263,7 +263,7 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
                   flexShrink: 0,
                 }}
               >
-                <PixarRobotAvatar size={46} talking={isTalking} ringColor="#0e3a2f" />
+                <PixarRobotAvatar size={46} talking={isTalking} ringColor="#0e3a2f" message={activeSpeech} />
               </button>
 
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -354,7 +354,7 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
                 cursor: 'pointer',
               }}
             >
-              <PixarRobotAvatar size={32} talking={isTalking} ringColor="#78faae" />
+              <PixarRobotAvatar size={32} talking={isTalking} ringColor="#78faae" message={voiceover} />
               <span>{voiceover}</span>
             </button>
           </div>
@@ -392,11 +392,7 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
           >
             <div className="game-splash-wrap">
               <div className="game-splash-circle">
-                <img
-                  src="/art/robot-mascot-3d.jpg"
-                  alt="Škoda Lean Bot"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 25%' }}
-                />
+                <PixarRobotAvatar size="100%" talking ringColor="transparent" mood="greet" message={voiceover || t('play')} />
               </div>
               <div className="game-splash-card">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -430,17 +426,12 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
           >
             <div className="game-splash-wrap">
               <div className="game-splash-circle">
-                <img
-                  src="/art/robot-mascot-3d.jpg"
-                  alt="Škoda Lean Bot"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    objectPosition: 'center 25%',
-                    transform: isTalking ? 'scale(1.04)' : 'scale(1)',
-                    transition: 'transform 0.2s ease',
-                  }}
+                <PixarRobotAvatar
+                  size="100%"
+                  talking={isTalking}
+                  ringColor="transparent"
+                  message={voiceover || `${t('shiftOver')} ${result.score}`}
+                  mood={result.score >= 2500 ? 'celebrate' : result.score > 0 ? 'greet' : 'coach'}
                 />
               </div>
               <div className="game-splash-card">

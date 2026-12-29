@@ -92,7 +92,7 @@ export const HubPage: React.FC = () => {
                 }}
                 className="mascot-glow"
               >
-                <PixarRobotAvatar size={96} talking={talking} />
+                <PixarRobotAvatar size={96} talking={talking} message={bubbleText} />
               </button>
               <button
                 type="button"

@@ -195,7 +195,7 @@ export const OnepagerPage: React.FC = () => {
                 flexShrink: 0,
               }}
             >
-              <PixarRobotAvatar size={156} talking={talking} ringColor="#f6b143" />
+              <PixarRobotAvatar size={156} talking={talking} ringColor="#f6b143" message={bubble} />
             </button>
 
             <button
