@@ -1,0 +1,63 @@
+:root {
+  /* Dark Theme / Hero / Game Surfaces */
+  --color-bg-top: #0e3a2f;
+  --color-flow-brand-tertiary: #0e3a2f;
+  --color-bg-mid: #0b2e25;
+  --color-bg-bottom: #0a2a22;
+  --color-canvas: #06231b;
+  --color-surface: #0c3326;
+  --color-surface-2: #0f3d2e;
+  --color-line: #1c5a43;
+  --color-fg: #ffffff;
+  --color-white: #ffffff;
+  --color-muted: #9fc4b2;
+  --color-subtle: #6e907f;
+
+  /* Brand Mint & Accents */
+  --color-mint: #78faae;
+  --color-flow-brand-secondary: #78faae;
+  --color-flow-brand-hover-secondary: #72e3a1;
+  --color-mint-strong: #4fd98c;
+  --color-mint-soft: #9cf7c0;
+  --color-on-mint: #06231b;
+  --color-skoda: #e2231a;
+  --color-bonus: #ffe66d;
+  --color-card-accent: #f6b143;
+
+  /* Light Theme / Hub / Cards */
+  --color-page: #eaf1ec;
+  --color-card: #ffffff;
+  --color-card-line: #e6ece6;
+  --color-tile: #f2f6f2;
+  --color-ink: #0c201b;
+  --color-ink-muted: #5e7068;
+  --color-ink-subtle: #7c8b83;
+  --color-ink-faint: #c2cdc5;
+  --color-bubble-line: #d8f6e4;
+
+  /* Status & Medals */
+  --color-success: #27c06d;
+  --color-success-ink: #1e7a45;
+  --color-success-soft: #e7f7ee;
+  --color-medal-gold: #f5c24b;
+  --color-medal-silver: #c7d0d6;
+  --color-medal-bronze: #e8a06b;
+  --color-medal-ink: #3a2d12;
+
+  /* Typography & Radii */
+  --font-sans: 'SKODA Next', 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --tracking-label: 0.15em;
+  --tracking-brand: 0.18em;
+  --container-content: 44rem;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 30px;
+
+  /* Shadows */
+  --shadow-glow: 0 0 36px -6px #78faae73;
+  --shadow-row: 0 8px 18px -14px #0b2e2580;
+  --drop-shadow-mascot: 0 12px 18px #0006;
+  --drop-shadow-mascot-glow: 0 0 30px #78faae40;
+}
