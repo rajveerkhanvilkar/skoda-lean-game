@@ -63,6 +63,8 @@ const INITIAL_CLUTTER: ClutterDef[] = [
 interface DragState {
   kind: 'clutter' | 'tool' | 'robotReturn';
   id: string; // clutter uid or tool id
+  origin?: 'loose' | 'placed' | 'staged';
+  stageIdx?: number;
   spriteId: SpriteId;
   x: number;
   y: number;
@@ -98,6 +100,7 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const trashRef = useRef<HTMLDivElement | null>(null);
   const robotRef = useRef<HTMLDivElement | null>(null);
   const slotRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const stageRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const elapsedRef = useRef(0);
   const penaltyMsRef = useRef(0);
@@ -446,12 +449,12 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       }
 
       if (d.kind === 'tool') {
-        // Check drop onto Robot Gripper Dock first if requesting
-        if (robotMode === 'requesting' && d.id === robotToolId && hitRect(robotRef.current, 20)) {
+        // 1. Check drop onto Robot Gripper Dock first if requesting (works whether dragged from bench, Shadow Slot, or Staging!)
+        if (robotMode === 'requesting' && d.id === robotToolId && hitRect(robotRef.current, 24)) {
           deliverToRobot(d.id);
           return;
         }
-        // Check drop onto matching Shadow Slot
+        // 2. Check drop onto matching Shadow Slot
         const matchSlotEl = slotRefs.current[d.id];
         const toolDef = TOOLS.find((tDef) => tDef.id === d.id);
         if (toolDef && hitRect(matchSlotEl, 18)) {
@@ -469,6 +472,22 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
             return next;
           });
           return;
+        }
+        // 3. Check drop onto any empty Staging Pocket
+        for (let idx = 0; idx < 5; idx++) {
+          if (hitRect(stageRefs.current[idx], 10)) {
+            if (!stagingSlots[idx]) {
+              sound.click();
+              setSelectedToolId(null);
+              if (d.origin === 'placed') {
+                setPlacedTools((prev) => prev.filter((p) => p !== d.id));
+              }
+              setStagingSlots((prev) =>
+                prev.map((val, i) => (i === idx ? d.id : val === d.id ? null : val)),
+              );
+              return;
+            }
+          }
         }
         sound.fail();
         return;
@@ -493,7 +512,7 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
-  }, [clutter.length, deliverToRobot, drag, finishGame, lang, phase, placeToolInSlot, popFb, robotMode, robotToolId, startPlay, trashClutterItem]);
+  }, [clutter.length, deliverToRobot, drag, finishGame, lang, phase, placeToolInSlot, popFb, robotMode, robotToolId, stagingSlots, startPlay, trashClutterItem]);
 
   const handleStagingSlotClick = (slotIdx: number) => {
     if (phase !== 'playing' && phase !== 'tutorial') return;
@@ -678,23 +697,47 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           {/* 10 Recessed Shadow Cutout Pockets & Loose Real Tools (NO flat square emoji tiles!) */}
           {TOOLS.map((tool, tIdx) => {
             const isPlaced = placedTools.includes(tool.id);
-            const isBeingDragged = drag?.kind === 'tool' && drag.id === tool.id && drag.moved;
+            const isDraggingPlaced = drag?.kind === 'tool' && drag.origin === 'placed' && drag.id === tool.id && drag.moved;
+            const isDraggingLoose = drag?.kind === 'tool' && drag.origin !== 'placed' && drag.id === tool.id && drag.moved;
             const isInRobot = (robotMode === 'working' || robotMode === 'returning') && robotToolId === tool.id;
             const isStaged = stagingSlots.includes(tool.id);
 
             const isReturnTarget = robotMode === 'returning' && robotToolId === tool.id;
+            const isRobotRequestingPlaced = robotMode === 'requesting' && robotToolId === tool.id && isPlaced;
             const isSelectedTarget = selectedToolId === tool.id && (selectedReturnTool || !isPlaced);
-            const highlightSlot = isReturnTarget || isSelectedTarget;
+            const highlightSlot = isReturnTarget || isSelectedTarget || isRobotRequestingPlaced;
 
             return (
               <React.Fragment key={tool.id}>
-                {/* 3D Recessed Shadow Cutout Pocket */}
+                {/* 3D Recessed Shadow Cutout Pocket (can ALSO drag placed tools right back out if Robot requests them!) */}
                 <button
                   ref={(el) => {
                     slotRefs.current[tool.id] = el;
                   }}
                   type="button"
-                  onClick={() => placeToolInSlot(tool, robotMode === 'returning' && (selectedReturnTool || selectedToolId === tool.id))}
+                  onPointerDown={(e) => {
+                    if (isPlaced && !isReturnTarget) {
+                      e.preventDefault();
+                      setDrag({
+                        kind: 'tool',
+                        id: tool.id,
+                        origin: 'placed',
+                        spriteId: tool.id,
+                        x: e.clientX,
+                        y: e.clientY,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        moved: false,
+                      });
+                    }
+                  }}
+                  onClick={() => {
+                    if (isReturnTarget) {
+                      placeToolInSlot(tool, true);
+                    } else if (!isPlaced) {
+                      placeToolInSlot(tool, false);
+                    }
+                  }}
                   title={pick(tool.label, lang)}
                   style={{
                     position: 'absolute',
@@ -709,11 +752,14 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                       : isPlaced
                         ? '2px solid rgba(255,255,255,0.45)'
                         : '2px dashed rgba(6, 35, 27, 0.55)',
-                    background: isPlaced
-                      ? 'radial-gradient(circle, rgba(120,250,174,0.22), rgba(6,35,27,0.38))'
-                      : highlightSlot
-                        ? 'rgba(255, 230, 109, 0.35)'
-                        : 'rgba(6, 35, 27, 0.36)',
+                    background:
+                      isPlaced && !isDraggingPlaced
+                        ? isRobotRequestingPlaced
+                          ? 'radial-gradient(circle, rgba(255,230,109,0.42), rgba(6,35,27,0.45))'
+                          : 'radial-gradient(circle, rgba(120,250,174,0.22), rgba(6,35,27,0.38))'
+                        : highlightSlot
+                          ? 'rgba(255, 230, 109, 0.35)'
+                          : 'rgba(6, 35, 27, 0.36)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -721,6 +767,8 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                       ? '0 0 18px #ffe66d'
                       : 'inset 0 4px 10px rgba(0, 0, 0, 0.45)',
                     zIndex: highlightSlot ? 14 : 2,
+                    cursor: isPlaced && !isReturnTarget ? 'grab' : 'pointer',
+                    touchAction: 'none',
                     padding: 0,
                   }}
                 >
@@ -728,16 +776,17 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                     id={tool.id}
                     size={42}
                     style={{
-                      opacity: isPlaced ? 1 : 0.32,
-                      filter: isPlaced
-                        ? 'drop-shadow(0 6px 8px rgba(0,0,0,0.45))'
-                        : 'brightness(0) opacity(0.55)',
+                      opacity: isPlaced && !isDraggingPlaced ? 1 : 0.32,
+                      filter:
+                        isPlaced && !isDraggingPlaced
+                          ? 'drop-shadow(0 6px 8px rgba(0,0,0,0.45))'
+                          : 'brightness(0) opacity(0.55)',
                     }}
                   />
                 </button>
 
                 {/* Loose 3D Tool resting directly on the workbench before slotting */}
-                {!isPlaced && !isStaged && !isInRobot && !isBeingDragged && (
+                {!isPlaced && !isStaged && !isInRobot && !isDraggingLoose && (
                   <button
                     type="button"
                     onPointerDown={(e) => {
@@ -745,6 +794,7 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                       setDrag({
                         kind: 'tool',
                         id: tool.id,
+                        origin: 'loose',
                         spriteId: tool.id,
                         x: e.clientX,
                         y: e.clientY,
@@ -991,26 +1041,53 @@ export const FiveSGame: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           </div>
         </div>
 
-        {/* 5 Staging Buffer Pockets */}
+        {/* 5 Staging Buffer Pockets (support both Drag & Tap out!) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
           {stagingSlots.map((toolId, idx) => {
             const stagedTool = TOOLS.find((tl) => tl.id === toolId);
+            const isDraggingThisStage = drag?.kind === 'tool' && drag.origin === 'staged' && drag.id === toolId && drag.moved;
+            const isRobotWantingStaged = Boolean(stagedTool && robotMode === 'requesting' && robotToolId === stagedTool.id);
             return (
               <button
                 key={idx}
+                ref={(el) => {
+                  stageRefs.current[idx] = el;
+                }}
                 type="button"
-                onClick={() => handleStagingSlotClick(idx)}
+                onPointerDown={(e) => {
+                  if (stagedTool) {
+                    e.preventDefault();
+                    setDrag({
+                      kind: 'tool',
+                      id: stagedTool.id,
+                      origin: 'staged',
+                      stageIdx: idx,
+                      spriteId: stagedTool.id,
+                      x: e.clientX,
+                      y: e.clientY,
+                      startX: e.clientX,
+                      startY: e.clientY,
+                      moved: false,
+                    });
+                  }
+                }}
+                onClick={() => {
+                  if (!stagedTool) handleStagingSlotClick(idx);
+                }}
                 style={{
                   height: 50,
                   borderRadius: 12,
-                  border: '2px dotted #8de3b0',
-                  backgroundColor: stagedTool ? 'rgba(255,255,255,0.14)' : 'transparent',
+                  border: isRobotWantingStaged ? '2.5px dashed #ffe66d' : '2px dotted #8de3b0',
+                  backgroundColor: stagedTool && !isDraggingThisStage ? 'rgba(255,255,255,0.14)' : 'transparent',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  boxShadow: isRobotWantingStaged ? '0 0 12px rgba(255, 230, 109, 0.75)' : undefined,
+                  cursor: stagedTool ? 'grab' : 'pointer',
+                  touchAction: 'none',
                 }}
               >
-                {stagedTool ? <Sprite3D id={stagedTool.id} size={32} /> : null}
+                {stagedTool && !isDraggingThisStage ? <Sprite3D id={stagedTool.id} size={32} /> : null}
               </button>
             );
           })}

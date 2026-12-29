@@ -2,9 +2,40 @@ import React from 'react';
 import { GameSlug } from '../types';
 
 export const LeanArenaWordmark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <span className={`brand-wordmark ${className}`}>
-    LEAN <span className="accent">ARENA</span>
-  </span>
+  <div
+    className={className}
+    style={{
+      display: 'inline-flex',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      gap: 2,
+      lineHeight: 1,
+    }}
+  >
+    <img
+      src="/art/skoda-vw-hero.png"
+      alt="ŠKODA | VOLKSWAGEN"
+      draggable={false}
+      style={{
+        height: 16,
+        width: 'auto',
+        maxWidth: 156,
+        objectFit: 'contain',
+        display: 'block',
+      }}
+    />
+    <span
+      style={{
+        fontSize: 10.5,
+        fontWeight: 900,
+        letterSpacing: '0.18em',
+        textTransform: 'uppercase',
+        color: '#ffffff',
+      }}
+    >
+      LEAN <span style={{ color: '#78faae' }}>ARENA</span>
+    </span>
+  </div>
 );
 
 /** Verbatim LEAN METODY gear+brain symbol from /brand/favicon.svg */
@@ -266,22 +297,27 @@ export const DiagonalSkodaFooter: React.FC<{ className?: string }> = ({ classNam
     <div
       style={{
         position: 'absolute',
-        left: 16,
-        bottom: 12,
+        left: 12,
+        bottom: 11,
         padding: '4px 10px',
         borderRadius: 999,
         backgroundColor: 'rgba(14, 58, 47, 0.9)',
         color: '#ffffff',
-        fontSize: 10.5,
+        fontSize: 10,
         fontWeight: 700,
-        letterSpacing: '0.03em',
+        letterSpacing: '0.02em',
         border: '1px solid rgba(120, 250, 174, 0.4)',
       }}
     >
       Created by <span style={{ color: '#78faae', fontWeight: 800 }}>Rajveer Khanvilkar</span> · PSI Dept
     </div>
-    <div style={{ position: 'absolute', right: 24, bottom: 12 }}>
-      <SkodaWordmark width={94} color="#06231b" />
+    <div style={{ position: 'absolute', right: 14, bottom: 13 }}>
+      <img
+        src="/art/skoda-vw-emerald.png"
+        alt="ŠKODA | VOLKSWAGEN"
+        draggable={false}
+        style={{ height: 15, width: 'auto', display: 'block', objectFit: 'contain' }}
+      />
     </div>
   </div>
 );
@@ -299,10 +335,16 @@ export const CreatedByFooter: React.FC<{ label: string }> = ({ label }) => (
       color: '#5e7068',
     }}
   >
+    <img
+      src="/art/skoda-vw-emerald.png"
+      alt="ŠKODA | VOLKSWAGEN"
+      draggable={false}
+      style={{ height: 15, width: 'auto', display: 'block', opacity: 0.85 }}
+    />
     <p
       style={{
         margin: 0,
-        fontSize: 10.5,
+        fontSize: 10,
         fontWeight: 800,
         letterSpacing: '0.16em',
         textTransform: 'uppercase',
