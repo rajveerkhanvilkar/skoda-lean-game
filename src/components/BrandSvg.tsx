@@ -17,9 +17,9 @@ export const LeanArenaWordmark: React.FC<{ className?: string }> = ({ className 
       alt="ŠKODA | VOLKSWAGEN"
       draggable={false}
       style={{
-        height: 16,
+        height: 19,
         width: 'auto',
-        maxWidth: 156,
+        maxWidth: 'min(176px, 44vw)',
         objectFit: 'contain',
         display: 'block',
       }}
@@ -749,12 +749,12 @@ export const DiagonalSkodaFooter: React.FC<{ className?: string }> = ({ classNam
     >
       Created by <span style={{ color: '#78faae', fontWeight: 800 }}>Rajveer Khanvilkar</span> · PSI Dept
     </div>
-    <div style={{ position: 'absolute', right: 14, bottom: 13 }}>
+    <div style={{ position: 'absolute', right: 14, bottom: 11 }}>
       <img
         src="/art/skoda-vw-emerald.png"
         alt="ŠKODA | VOLKSWAGEN"
         draggable={false}
-        style={{ height: 15, width: 'auto', display: 'block', objectFit: 'contain' }}
+        style={{ height: 19, maxWidth: '42vw', width: 'auto', display: 'block', objectFit: 'contain' }}
       />
     </div>
   </div>
@@ -777,7 +777,7 @@ export const CreatedByFooter: React.FC<{ label: string }> = ({ label }) => (
       src="/art/skoda-vw-emerald.png"
       alt="ŠKODA | VOLKSWAGEN"
       draggable={false}
-      style={{ height: 15, width: 'auto', display: 'block', opacity: 0.85 }}
+      style={{ height: 26, maxWidth: '86vw', width: 'auto', display: 'block', objectFit: 'contain', opacity: 0.96 }}
     />
     <p
       style={{
