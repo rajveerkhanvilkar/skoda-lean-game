@@ -1,4 +1,5 @@
 import { Language } from '../types';
+import { TTS_CLIPS } from './ttsManifest';
 
 const INDIAN_MALE_NAMES = [
   'prabhat',
@@ -36,7 +37,7 @@ const GENERAL_MALE_HINTS = [
   'man',
 ];
 
-// Explicitly includes Chrome/Edge remote/system voices that have female speakers without "female" in their name
+// Known Chrome/Edge/OS female speaker names so Indian Male always takes strict priority
 const FEMALE_HINTS = [
   'google हिन्दी',
   'google hindi',
@@ -76,6 +77,8 @@ const PRESERVE_ACRONYMS = new Set(['OBD', 'JIT', 'PSI', 'EV', 'AI', 'LED', 'OK',
 
 let lastSpokenKey = '';
 let lastSpokenAt = 0;
+let activeAudio: HTMLAudioElement | null = null;
+let activePlaySeq = 0;
 
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.getVoices();
@@ -141,15 +144,30 @@ export function formatSpeechText(raw: string): string {
     .replace(/\b5S\b/gi, 'Five S')
     .replace(/COMM\./gi, 'Communication')
     .replace(/\b(\d+)\s*\/\s*(\d+)\b/g, '$1 of $2')
-    .replace(/\b(\d+)\s*x\b/gi, '$1 times')
+    .replace(/\b(\d+)\s*[x×]\b/gi, '$1 times')
+    .replace(/\//g, ' ')
     .replace(/&/g, ' and ')
     .replace(/[—–]+/g, ', ')
-    .replace(/[◀▶▲▼↻✓➤×•·“”"']/g, ' ')
+    .replace(/[◀▶▲▼↻✓➤×•·“”"]/g, ' ')
     .replace(/\b([A-Z]{3,})\b/g, (word) =>
       PRESERVE_ACRONYMS.has(word) ? word : word.toLowerCase(),
     )
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function hashSpeechKey(lang: Language, formattedText: string): string {
+  const input = `${lang}:${formattedText}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + i * 17;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return (h1.toString(36).padStart(7, '0') + h2.toString(36).padStart(7, '0')).slice(0, 12);
 }
 
 function isIndianVoice(v: SpeechSynthesisVoice): boolean {
@@ -176,7 +194,7 @@ function isMaleVoiceName(nameLower: string): boolean {
   return GENERAL_MALE_HINTS.some((m) => nameLower.includes(m));
 }
 
-function pickMaleHumanVoice(lang: Language): {
+function pickIndianMaleHumanVoice(lang: Language): {
   voice: SpeechSynthesisVoice | undefined;
   supportsDevanagari: boolean;
 } {
@@ -203,41 +221,42 @@ function pickMaleHumanVoice(lang: Language): {
 
     let score = 0;
 
-    // 1. STRICT MAN VOICE LOCK (+3000 for male, -3000 for female!)
-    if (male && !female) {
-      score += 3000;
+    // 1. Prioritize AUTHENTIC INDIAN ACCENT first, then strict MALE speaker within Indian voices!
+    if (indian && male && !female) {
+      score += 10000; // e.g. Prabhat, Madhur, Manohar, Ravi, Hemant, Rishi
+    } else if (indian && !female) {
+      score += 6000; // e.g. Android Indian male system voices (en-in-x-end / hi-in-x-hid)
+    } else if (indian) {
+      score += 3200; // Keep Indian accent above US/UK foreign voices, lowered pitch-shifted if female
+    } else if (male && !female) {
+      score += 1200; // Last-resort non-Indian male only if zero Indian voices exist on device
     } else if (female) {
       score -= 3000;
     }
 
-    // 2. Massive boost for Indian voices so Indian Male (Prabhat/Madhur/Manohar/Ravi/Hemant/Rishi) always takes #1!
-    if (indian) {
-      score += 1200;
-    }
-
-    // 3. Language alignment
+    // 2. Language alignment
     if (lang === 'en') {
-      if (vLang.startsWith('en-in') || (indian && vLang.startsWith('en'))) score += 400;
-      else if (vLang.startsWith('hi') && male) score += 320;
-      else if (vLang.startsWith('en')) score += 180;
+      if (vLang.startsWith('en-in') || (indian && vLang.startsWith('en'))) score += 500;
+      else if (vLang.startsWith('hi')) score += 320;
+      else if (vLang.startsWith('en')) score += 120;
     } else if (lang === 'hi') {
-      if (vLang.startsWith('hi')) score += 450;
-      else if (vLang.startsWith('mr')) score += 300;
-      else if (vLang.startsWith('en-in')) score += 220;
-      else if (vLang.startsWith('en')) score += 80;
+      if (vLang.startsWith('hi')) score += 550;
+      else if (vLang.startsWith('mr')) score += 350;
+      else if (vLang.startsWith('en-in')) score += 260;
+      else if (vLang.startsWith('en')) score += 60;
     } else {
-      if (vLang.startsWith('mr')) score += 480;
-      else if (vLang.startsWith('hi')) score += 360;
-      else if (vLang.startsWith('en-in')) score += 220;
-      else if (vLang.startsWith('en')) score += 80;
+      if (vLang.startsWith('mr')) score += 580;
+      else if (vLang.startsWith('hi')) score += 420;
+      else if (vLang.startsWith('en-in')) score += 260;
+      else if (vLang.startsWith('en')) score += 60;
     }
 
-    // 4. Natural neural voice quality & local Pitch control reliability
+    // 3. Natural neural voice quality
     if (name.includes('natural') || name.includes('online') || name.includes('neural')) {
-      score += 80;
+      score += 90;
     }
     if (v.localService) {
-      score += 25;
+      score += 20;
     }
 
     if (score > bestScore) {
@@ -252,11 +271,47 @@ function pickMaleHumanVoice(lang: Language): {
 }
 
 export function stopRobotSpeech() {
+  activePlaySeq += 1;
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {
+      // ignore audio stop errors
+    }
+    activeAudio = null;
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
   } catch {
     // ignore speech errors
+  }
+}
+
+function speakBrowserFallback(clean: string, lang: Language): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+
+    const { voice, supportsDevanagari } = pickIndianMaleHumanVoice(lang);
+    const hasDevanagari = /[\u0900-\u097F]/.test(clean);
+    const spokenText =
+      hasDevanagari && !supportsDevanagari ? devanagariToRoman(clean) : clean;
+
+    const utter = new SpeechSynthesisUtterance(spokenText);
+    utter.lang = voice?.lang || (lang === 'en' ? 'en-IN' : lang === 'hi' ? 'hi-IN' : 'mr-IN');
+    if (voice) utter.voice = voice;
+
+    const chosenFemaleFallback = voice ? isFemaleVoiceName(voice.name.toLowerCase()) : false;
+    utter.pitch = chosenFemaleFallback ? 0.72 : voice?.localService ? 0.84 : 0.9;
+    utter.rate = lang === 'en' ? 0.96 : 0.95;
+    utter.volume = 1;
+
+    synth.speak(utter);
+  } catch {
+    // Graceful no-op when browser blocks or lacks TTS voices
   }
 }
 
@@ -266,7 +321,7 @@ export function speakRobot(
   enabled: boolean,
   force = false,
 ): void {
-  if (!enabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+  if (!enabled || !text || typeof window === 'undefined') {
     return;
   }
   const clean = formatSpeechText(text);
@@ -280,26 +335,35 @@ export function speakRobot(
   lastSpokenKey = key;
   lastSpokenAt = now;
 
-  try {
-    const synth = window.speechSynthesis;
-    synth.cancel();
+  stopRobotSpeech();
+  const seq = activePlaySeq;
 
-    const { voice, supportsDevanagari } = pickMaleHumanVoice(lang);
-    const hasDevanagari = /[\u0900-\u097F]/.test(clean);
-    const spokenText =
-      hasDevanagari && !supportsDevanagari ? devanagariToRoman(clean) : clean;
+  const clipId = hashSpeechKey(lang, clean);
+  const clipPathKey = `${lang}/${clipId}`;
 
-    const utter = new SpeechSynthesisUtterance(spokenText);
-    utter.lang = voice?.lang || (lang === 'en' ? 'en-IN' : lang === 'hi' ? 'hi-IN' : 'mr-IN');
-    if (voice) utter.voice = voice;
-
-    // Warm deep natural human man pitch (0.82 on local voices gives crisp heavy baritone)
-    utter.pitch = voice?.localService ? 0.82 : 0.88;
-    utter.rate = lang === 'en' ? 0.96 : 0.95;
-    utter.volume = 1;
-
-    synth.speak(utter);
-  } catch {
-    // Graceful no-op when browser blocks or lacks TTS voices
+  if (TTS_CLIPS.has(clipPathKey)) {
+    try {
+      const audio = new Audio(`/audio/tts/${clipPathKey}.mp3`);
+      audio.volume = 1;
+      activeAudio = audio;
+      audio.onerror = () => {
+        if (seq === activePlaySeq) {
+          speakBrowserFallback(clean, lang);
+        }
+      };
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          if (seq === activePlaySeq) {
+            speakBrowserFallback(clean, lang);
+          }
+        });
+      }
+      return;
+    } catch {
+      // Fall through to Web Speech API
+    }
   }
+
+  speakBrowserFallback(clean, lang);
 }

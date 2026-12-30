@@ -212,9 +212,9 @@ export const MilestoneCelebrationOverlay: React.FC = () => {
     const milestoneLabel = formatNumber(activeMilestone, lang);
     const spoken = pick(
       {
-        en: `Congratulations ${player.nickname}! You crossed ${milestoneLabel} overall points in Škoda Lean Arena!`,
-        hi: `बधाई हो ${player.nickname}! आपने Škoda Lean Arena में ${milestoneLabel} कुल स्कोर पार कर लिया है!`,
-        mr: `अभिनंदन ${player.nickname}! तुम्ही Škoda Lean Arena मध्ये ${milestoneLabel} एकूण गुण पार केले आहेत!`,
+        en: `Congratulations! You crossed ${milestoneLabel} overall points in Škoda Lean Arena!`,
+        hi: `बधाई हो! आपने Škoda Lean Arena में ${milestoneLabel} कुल स्कोर पार कर लिया है!`,
+        mr: `अभिनंदन! तुम्ही Škoda Lean Arena मध्ये ${milestoneLabel} एकूण गुण पार केले आहेत!`,
       },
       lang,
     );
