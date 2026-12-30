@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { getGameBySlug } from '../data/games';
 import { useApp } from '../context/AppContext';
 import { formatNumber, pick } from '../i18n/translations';
@@ -17,29 +17,70 @@ export const GameDetailPage: React.FC = () => {
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [videoMuted, setVideoMuted] = useState(false);
   const [videoSec, setVideoSec] = useState(0);
+  const [videoDurationSec, setVideoDurationSec] = useState<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const game = getGameBySlug(slug);
 
-  const totalMethodSec = game
+  const fallbackMethodSec = game
     ? (() => {
         const [m, s] = game.methodDuration.split(':').map(Number);
         return (m || 2) * 60 + (s || 0);
       })()
     : 135;
+  const totalMethodSec = videoDurationSec && videoDurationSec > 0 ? videoDurationSec : fallbackMethodSec;
 
   useEffect(() => {
-    if (!videoPlaying || !methodOpen) return;
-    const id = window.setInterval(() => {
-      setVideoSec((prev) => {
-        if (prev + 1 >= totalMethodSec) {
-          setVideoPlaying(false);
-          return totalMethodSec;
-        }
-        return prev + 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [videoPlaying, methodOpen, totalMethodSec]);
+    setBestOpen(false);
+    setMethodOpen(false);
+    setVideoPlaying(false);
+    setVideoSec(0);
+    setVideoDurationSec(null);
+  }, [slug]);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (!methodOpen && !vid.paused) {
+      vid.pause();
+      setVideoPlaying(false);
+    }
+  }, [methodOpen]);
+
+  const togglePlayVideo = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play().catch(() => {});
+    } else {
+      vid.pause();
+    }
+  };
+
+  const toggleMuteVideo = () => {
+    const vid = videoRef.current;
+    const next = !videoMuted;
+    if (vid) vid.muted = next;
+    setVideoMuted(next);
+  };
+
+  const scrubVideo = (nextSec: number) => {
+    const vid = videoRef.current;
+    if (vid && Number.isFinite(nextSec)) {
+      vid.currentTime = nextSec;
+    }
+    setVideoSec(nextSec);
+  };
+
+  const toggleFullscreen = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.();
+    } else {
+      void vid.requestFullscreen?.();
+    }
+  };
 
   if (!player.nickname) {
     return <Navigate to="/onboarding" replace />;
@@ -377,56 +418,117 @@ export const GameDetailPage: React.FC = () => {
 
             {methodOpen && (
               <div style={{ padding: '12px 20px 20px', borderTop: '1px solid #eef2ee' }}>
-                {/* Interactive Lean Method Briefing Video Player */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    marginBottom: 10,
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                        letterSpacing: '0.12em',
+                        color: '#1e7a45',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      ŠKODA Production System 2.0
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: '#0c201b', marginTop: 2 }}>
+                      {methodTitle}
+                    </div>
+                  </div>
+                  <span className="tabular-nums" style={{ fontSize: 12, color: '#5e7068', fontWeight: 700 }}>
+                    {formatTimer(Math.floor(videoSec))} / {formatTimer(Math.round(totalMethodSec))}
+                  </span>
+                </div>
+
+                {/* Real MP4 Lean Method Explainer Video Player */}
                 <div
                   style={{
                     position: 'relative',
                     borderRadius: 16,
                     overflow: 'hidden',
-                    background: 'linear-gradient(155deg, #0e3a2f 0%, #06231b 100%)',
-                    color: '#ffffff',
+                    backgroundColor: '#06231b',
                     aspectRatio: '16 / 9',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    padding: 16,
+                    boxShadow: '0 10px 24px -12px rgba(6, 35, 27, 0.55)',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <span
+                  <video
+                    ref={videoRef}
+                    src={`/videos/${game.slug}.mp4`}
+                    preload="metadata"
+                    playsInline
+                    muted={videoMuted}
+                    onClick={togglePlayVideo}
+                    onLoadedMetadata={(e) => {
+                      const d = e.currentTarget.duration;
+                      if (Number.isFinite(d) && d > 0) setVideoDurationSec(d);
+                    }}
+                    onTimeUpdate={(e) => setVideoSec(e.currentTarget.currentTime)}
+                    onPlay={() => setVideoPlaying(true)}
+                    onPause={() => setVideoPlaying(false)}
+                    onEnded={() => setVideoPlaying(false)}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      display: 'block',
+                      objectFit: 'cover',
+                      cursor: 'pointer',
+                    }}
+                  />
+
+                  {!videoPlaying && (
+                    <button
+                      type="button"
+                      aria-label="Play video"
+                      onClick={togglePlayVideo}
                       style={{
-                        fontSize: 11,
-                        fontWeight: 800,
-                        letterSpacing: '0.12em',
+                        position: 'absolute',
+                        inset: 0,
+                        margin: 'auto',
+                        width: 58,
+                        height: 58,
+                        borderRadius: '999px',
+                        border: '2px solid #ffffff',
+                        backgroundColor: 'rgba(6, 35, 27, 0.78)',
                         color: '#78faae',
-                        textTransform: 'uppercase',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
                       }}
                     >
-                      ŠKODA Production System 2.0
-                    </span>
-                    <span className="tabular-nums" style={{ fontSize: 12, color: '#9fc4b2', fontWeight: 700 }}>
-                      {formatTimer(videoSec)} / {game.methodDuration}
-                    </span>
-                  </div>
+                      <Play size={24} fill="#78faae" />
+                    </button>
+                  )}
 
-                  <div style={{ textAlign: 'center', padding: '0 8px' }}>
-                    <div style={{ fontSize: 17, fontWeight: 800, color: '#ffffff', marginBottom: 6 }}>
-                      {methodTitle}
-                    </div>
-                    <p style={{ margin: 0, fontSize: 13, color: '#d8f6e4', lineHeight: 1.4 }}>
-                      {videoSec < totalMethodSec / 2 ? methodPoints[0] : methodPoints[1] || methodPoints[0]}
-                    </p>
-                  </div>
-
-                  {/* Player Controls Bar */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  {/* Custom Player Controls Bar */}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      padding: '22px 12px 10px',
+                      background: 'linear-gradient(180deg, transparent 0%, rgba(6, 35, 27, 0.9) 100%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
                     <button
                       type="button"
                       aria-label={videoPlaying ? 'pause' : 'play'}
-                      onClick={() => setVideoPlaying((p) => !p)}
+                      onClick={togglePlayVideo}
                       style={{
-                        width: 34,
-                        height: 34,
+                        width: 32,
+                        height: 32,
                         borderRadius: '999px',
                         border: 'none',
                         backgroundColor: '#78faae',
@@ -443,17 +545,17 @@ export const GameDetailPage: React.FC = () => {
                     <input
                       type="range"
                       min={0}
-                      max={totalMethodSec}
-                      value={videoSec}
+                      max={Math.max(1, Math.round(totalMethodSec))}
+                      value={Math.min(Math.round(videoSec), Math.round(totalMethodSec))}
                       aria-label="video time scrubber"
-                      onChange={(e) => setVideoSec(Number(e.target.value))}
+                      onChange={(e) => scrubVideo(Number(e.target.value))}
                       style={{ flex: 1, accentColor: '#78faae' }}
                     />
 
                     <button
                       type="button"
                       aria-label={videoMuted ? 'unmute' : 'mute'}
-                      onClick={() => setVideoMuted((m) => !m)}
+                      onClick={toggleMuteVideo}
                       style={{
                         background: 'transparent',
                         border: 'none',
@@ -465,8 +567,30 @@ export const GameDetailPage: React.FC = () => {
                     >
                       {videoMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
                     </button>
+
+                    <button
+                      type="button"
+                      aria-label="fullscreen"
+                      onClick={toggleFullscreen}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#ffffff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Maximize2 size={15} />
+                    </button>
                   </div>
                 </div>
+
+                <ul style={{ margin: '12px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.5, color: '#3b4f47', lineHeight: 1.45 }}>
+                  {methodPoints.map((pt, idx) => (
+                    <li key={idx}>{pt}</li>
+                  ))}
+                </ul>
               </div>
             )}
           </div>

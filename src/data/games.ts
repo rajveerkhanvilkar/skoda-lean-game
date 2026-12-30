@@ -131,7 +131,7 @@ export const GAMES: GameMeta[] = [
         'ताण टाळल्यामुळे सुरक्षितता आणि कामाची कार्यक्षमता दोन्ही वाढतात.',
       ],
     },
-    methodDuration: '2:14',
+    methodDuration: '2:08',
   },
   {
     id: 36,
@@ -197,7 +197,7 @@ export const GAMES: GameMeta[] = [
         'सातत्यपूर्ण सुधारणा (Kaizen) फक्त स्थिर मानकावरच उभी राहते.',
       ],
     },
-    methodDuration: '1:58',
+    methodDuration: '2:10',
   },
   {
     id: 15,
@@ -263,7 +263,7 @@ export const GAMES: GameMeta[] = [
         'योग्य ऑनबोर्डिंगमुळे प्रत्येक सदस्य नवीन तंत्रज्ञानासह प्रगती करतो.',
       ],
     },
-    methodDuration: '2:05',
+    methodDuration: '1:35',
   },
   {
     id: 7,
@@ -329,7 +329,7 @@ export const GAMES: GameMeta[] = [
         'शॉप-फ्लोरवरील कोणालाही पुरवठा प्रवाह सुरळीत आहे का ते लगेच कळते.',
       ],
     },
-    methodDuration: '2:10',
+    methodDuration: '2:02',
   },
   {
     id: 42,
@@ -395,7 +395,7 @@ export const GAMES: GameMeta[] = [
         'मूल्य न देणारी कामे काढल्यामुळे वेळ, खर्च आणि श्रम वाचतात.',
       ],
     },
-    methodDuration: '2:35',
+    methodDuration: '3:06',
   },
   {
     id: 1,

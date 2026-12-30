@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pick } from '../i18n/translations';
-import { speakRobot, subscribeRobotSpeech } from '../utils/robotVoice';
+import { speakRobot, stopRobotSpeech, subscribeRobotSpeech } from '../utils/robotVoice';
 import { getGameBySlug } from '../data/games';
 import { BrainGearSymbol, GameCardIcon, MascotSvg, PixarRobotAvatar } from '../components/BrandSvg';
 
@@ -86,8 +86,10 @@ export const OnepagerPage: React.FC = () => {
         style={{
           flex: 1,
           display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'center',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'flex-start',
+          gap: 18,
           paddingTop: 22,
           paddingBottom: 32,
         }}
@@ -248,6 +250,48 @@ export const OnepagerPage: React.FC = () => {
             </button>
           </div>
         </article>
+
+        {game && (
+          <section
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              backgroundColor: '#ffffff',
+              border: '1px solid #d5e5dc',
+              borderRadius: 16,
+              padding: '16px 18px 18px',
+              boxShadow: '0 12px 28px -16px rgba(14, 58, 47, 0.35)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.12em', color: '#1e7a45', textTransform: 'uppercase' }}>
+                  {pick({ en: 'Method Briefing Video', hi: 'मेथड वीडियो गाइड', mr: 'मेथड व्हिडिओ मार्गदर्शन' }, lang)}
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#0c201b', marginTop: 2 }}>
+                  {pick(game.methodTitle, lang)}
+                </div>
+              </div>
+              <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, color: '#5e7068' }}>
+                {game.methodDuration}
+              </span>
+            </div>
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              src={`/videos/${game.slug}.mp4`}
+              onPlay={() => stopRobotSpeech()}
+              style={{
+                width: '100%',
+                aspectRatio: '16 / 9',
+                borderRadius: 12,
+                backgroundColor: '#06231b',
+                display: 'block',
+              }}
+            />
+          </section>
+        )}
       </main>
     </div>
   );
