@@ -411,14 +411,24 @@ a {
   50% { transform: translateY(-7px) scaleY(1.012); }
 }
 
-@keyframes botTorsoCoach {
+@keyframes botTorsoWork {
   0%, 100% { transform: translateY(0px) scaleY(1) rotate(0deg); }
-  50% { transform: translateY(-10px) scaleY(1.018) rotate(-0.8deg); }
+  50% { transform: translateY(-10px) scaleY(1.018) rotate(-1deg); }
 }
 
 @keyframes botTorsoGreet {
   0%, 100% { transform: translateY(0px) scaleY(1) rotate(0deg); }
   50% { transform: translateY(-14px) scaleY(1.024) rotate(1.2deg); }
+}
+
+@keyframes botTorsoSteer {
+  0%, 100% { transform: translateY(-3px) rotate(-3.5deg); }
+  50% { transform: translateY(-8px) rotate(3.5deg); }
+}
+
+@keyframes botTorsoProud {
+  0%, 100% { transform: translateY(0px) scale(1.015); }
+  50% { transform: translateY(-10px) scale(1.045); }
 }
 
 @keyframes botTorsoCelebrate {
@@ -429,20 +439,20 @@ a {
 
 @keyframes botTorsoWarn {
   0%, 100% { transform: translate(0px, 0px) scaleY(1); }
-  20% { transform: translate(-7px, -4px) scaleY(0.985); }
-  45% { transform: translate(7px, -6px) scaleY(1.015); }
-  70% { transform: translate(-5px, -3px) scaleY(0.99); }
+  20% { transform: translate(-8px, -4px) scaleY(0.985); }
+  45% { transform: translate(8px, -6px) scaleY(1.015); }
+  70% { transform: translate(-6px, -3px) scaleY(0.99); }
 }
 
 @keyframes botTorsoCurious {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-7px) rotate(-1.5deg); }
+  50% { transform: translateY(-7px) rotate(-2deg); }
 }
 
 /* Head Keyframes */
 @keyframes botHeadIdle {
-  0%, 100% { transform: rotate(-2.2deg); }
-  50% { transform: rotate(2.5deg); }
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2.2deg); }
 }
 
 @keyframes botHeadGreet0 {
@@ -455,20 +465,29 @@ a {
   50% { transform: rotate(-5.5deg) translateY(3px); }
 }
 
-@keyframes botHeadCoach0 {
+@keyframes botHeadWork0 {
   0%, 100% { transform: rotate(-3deg) translateY(0px); }
-  40% { transform: rotate(3.5deg) translateY(6px); }
-  75% { transform: rotate(-1.5deg) translateY(-3px); }
+  45% { transform: rotate(5deg) translateY(6px); }
 }
 
-@keyframes botHeadCoach1 {
-  0%, 100% { transform: rotate(4.5deg) translateY(-3px); }
-  45% { transform: rotate(-5deg) translateY(5px); }
+@keyframes botHeadWork1 {
+  0%, 100% { transform: rotate(5deg) translateY(-3px); }
+  50% { transform: rotate(-6deg) translateY(5px); }
 }
 
-@keyframes botHeadCoach2 {
+@keyframes botHeadWork2 {
   0%, 100% { transform: rotate(-6deg) translateY(2px); }
   50% { transform: rotate(6deg) translateY(-4px); }
+}
+
+@keyframes botHeadSteer {
+  0%, 100% { transform: rotate(-6deg) translateY(0px); }
+  50% { transform: rotate(6deg) translateY(-3px); }
+}
+
+@keyframes botHeadProud {
+  0%, 100% { transform: rotate(-2deg) translateY(-3px); }
+  50% { transform: rotate(3deg) translateY(-7px); }
 }
 
 @keyframes botHeadCelebrate {
@@ -478,14 +497,14 @@ a {
 
 @keyframes botHeadWarn {
   0%, 100% { transform: rotate(0deg) translateY(3px); }
-  22% { transform: rotate(-10deg) translateY(5px); }
-  48% { transform: rotate(10deg) translateY(4px); }
-  75% { transform: rotate(-7deg) translateY(5px); }
+  22% { transform: rotate(-11deg) translateY(5px); }
+  48% { transform: rotate(11deg) translateY(4px); }
+  75% { transform: rotate(-8deg) translateY(5px); }
 }
 
 @keyframes botHeadCurious0 {
   0%, 100% { transform: rotate(-3deg) translateY(0px); }
-  35%, 75% { transform: rotate(-12deg) translateY(-3px); }
+  35%, 75% { transform: rotate(-13deg) translateY(-3px); }
 }
 
 @keyframes botHeadCurious1 {
@@ -493,10 +512,10 @@ a {
   35%, 75% { transform: rotate(12deg) translateY(-3px); }
 }
 
-/* Left Arm Keyframes (+deg = lifts UP, -deg = lowers DOWN around 348px 376px) */
-@keyframes botArmLeftIdle {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(4deg); }
+/* Left Arm Keyframes around 348px 386px: 0..+28deg = Hi/Cheer wave, -78..-84deg = lowered calm side! */
+@keyframes botArmLeftLowered {
+  0%, 100% { transform: rotate(-82deg); }
+  50% { transform: rotate(-74deg); }
 }
 
 @keyframes botArmLeftWave {
@@ -504,67 +523,65 @@ a {
   50% { transform: rotate(28deg); }
 }
 
-@keyframes botArmLeftSteady {
-  0%, 100% { transform: rotate(-8deg); }
-  50% { transform: rotate(-2deg); }
+@keyframes botArmLeftDemoOpen {
+  0%, 100% { transform: rotate(-64deg); }
+  50% { transform: rotate(-38deg); }
 }
 
-@keyframes botArmLeftDemo {
-  0%, 100% { transform: rotate(-2deg); }
-  45% { transform: rotate(20deg); }
-  80% { transform: rotate(6deg); }
-}
-
-@keyframes botArmLeftCheer {
-  0%, 100% { transform: rotate(12deg); }
-  50% { transform: rotate(30deg); }
+@keyframes botArmLeftSteer {
+  0%, 100% { transform: rotate(-58deg); }
+  50% { transform: rotate(-26deg); }
 }
 
 @keyframes botArmLeftGuard {
-  0%, 100% { transform: rotate(14deg); }
-  50% { transform: rotate(22deg); }
-}
-
-@keyframes botArmLeftPonder {
-  0%, 100% { transform: rotate(6deg); }
-  45%, 75% { transform: rotate(24deg); }
-}
-
-/* Right Arm Keyframes (-deg = lifts UP, +deg = lowers DOWN around 674px 368px) */
-@keyframes botArmRightIdle {
-  0%, 100% { transform: rotate(2.5deg); }
-  50% { transform: rotate(-3.5deg); }
-}
-
-@keyframes botArmRightSteady {
-  0%, 100% { transform: rotate(8deg); }
-  50% { transform: rotate(2deg); }
-}
-
-@keyframes botArmRightWave {
-  0%, 100% { transform: rotate(-8deg); }
-  50% { transform: rotate(-27deg); }
-}
-
-@keyframes botArmRightPoint {
-  0%, 100% { transform: rotate(-4deg); }
-  40% { transform: rotate(-22deg); }
-  75% { transform: rotate(-10deg); }
-}
-
-@keyframes botArmRightCheer {
-  0%, 100% { transform: rotate(-12deg); }
+  0%, 100% { transform: rotate(-52deg); }
   50% { transform: rotate(-30deg); }
 }
 
-@keyframes botArmRightGuard {
-  0%, 100% { transform: rotate(-14deg); }
-  50% { transform: rotate(-22deg); }
+@keyframes botArmLeftCheer {
+  0%, 100% { transform: rotate(14deg); }
+  50% { transform: rotate(30deg); }
 }
 
-@keyframes botArmRightPonder {
-  0%, 100% { transform: rotate(-5deg); }
-  45%, 75% { transform: rotate(-24deg); }
+/* Right Arm Keyframes around 674px 368px: 0 = hip rest, -45..-100deg = explain/point/think, -112..-130deg = sky pump! */
+@keyframes botArmRightIdle {
+  0%, 100% { transform: rotate(3deg); }
+  50% { transform: rotate(-3deg); }
+}
+
+@keyframes botArmRightExplaining {
+  0%, 100% { transform: rotate(-35deg); }
+  50% { transform: rotate(-82deg); }
+}
+
+@keyframes botArmRightDemo {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(-52deg); }
+}
+
+@keyframes botArmRightSteer {
+  0%, 100% { transform: rotate(-32deg); }
+  50% { transform: rotate(-64deg); }
+}
+
+@keyframes botArmRightThink {
+  0%, 100% { transform: rotate(-82deg); }
+  45%, 75% { transform: rotate(-102deg); }
+}
+
+@keyframes botArmRightSalute {
+  0%, 100% { transform: rotate(-84deg); }
+  50% { transform: rotate(-98deg); }
+}
+
+@keyframes botArmRightGuard {
+  0%, 100% { transform: rotate(-48deg); }
+  50% { transform: rotate(-74deg); }
+}
+
+@keyframes botArmRightCheer {
+  0%, 100% { transform: rotate(-110deg); }
+  50% { transform: rotate(-130deg); }
 }
 
 /* Door Wing Keyframes */
@@ -575,22 +592,22 @@ a {
 
 @keyframes botDoorLeftOpen {
   0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(-9.5deg); }
+  50% { transform: rotate(-10deg); }
 }
 
 @keyframes botDoorRightOpen {
   0%, 100% { transform: rotate(2deg); }
-  50% { transform: rotate(9.5deg); }
+  50% { transform: rotate(10deg); }
 }
 
 @keyframes botDoorLeftLock {
   0%, 100% { transform: rotate(3deg); }
-  50% { transform: rotate(7deg); }
+  50% { transform: rotate(8deg); }
 }
 
 @keyframes botDoorRightLock {
   0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(-7deg); }
+  50% { transform: rotate(-8deg); }
 }
 
 @keyframes botBlink {
@@ -607,7 +624,9 @@ a {
 /* Pose-Specific Limb & Head Wiring */
 .bot-torso-idle { animation: botBreatheIdle 3.2s ease-in-out infinite; }
 .bot-torso-greet0, .bot-torso-greet1 { animation: botTorsoGreet 0.68s ease-in-out infinite; }
-.bot-torso-coach0, .bot-torso-coach1, .bot-torso-coach2 { animation: botTorsoCoach 0.62s ease-in-out infinite; }
+.bot-torso-work0, .bot-torso-work1, .bot-torso-work2 { animation: botTorsoWork 0.62s ease-in-out infinite; }
+.bot-torso-steer0, .bot-torso-steer1 { animation: botTorsoSteer 0.9s ease-in-out infinite; }
+.bot-torso-proud { animation: botTorsoProud 1.1s ease-in-out infinite; }
 .bot-torso-celebrate0, .bot-torso-celebrate1 { animation: botTorsoCelebrate 0.52s ease-in-out infinite; }
 .bot-torso-warn { animation: botTorsoWarn 0.42s ease-in-out infinite; }
 .bot-torso-curious0, .bot-torso-curious1 { animation: botTorsoCurious 1.2s ease-in-out infinite; }
@@ -615,42 +634,48 @@ a {
 .bot-head-idle { animation: botHeadIdle 3.8s ease-in-out infinite; }
 .bot-head-greet0 { animation: botHeadGreet0 0.75s ease-in-out infinite; }
 .bot-head-greet1 { animation: botHeadGreet1 0.75s ease-in-out infinite; }
-.bot-head-coach0 { animation: botHeadCoach0 0.64s ease-in-out infinite; }
-.bot-head-coach1 { animation: botHeadCoach1 0.68s ease-in-out infinite; }
-.bot-head-coach2 { animation: botHeadCoach2 0.72s ease-in-out infinite; }
+.bot-head-work0 { animation: botHeadWork0 0.64s ease-in-out infinite; }
+.bot-head-work1 { animation: botHeadWork1 0.68s ease-in-out infinite; }
+.bot-head-work2 { animation: botHeadWork2 0.72s ease-in-out infinite; }
+.bot-head-steer0 { animation: botHeadSteer 0.9s ease-in-out infinite; }
+.bot-head-steer1 { animation: botHeadSteer 0.9s ease-in-out infinite reverse; }
+.bot-head-proud { animation: botHeadProud 1.1s ease-in-out infinite; }
 .bot-head-celebrate0, .bot-head-celebrate1 { animation: botHeadCelebrate 0.52s ease-in-out infinite; }
 .bot-head-warn { animation: botHeadWarn 0.44s ease-in-out infinite; }
 .bot-head-curious0 { animation: botHeadCurious0 1.4s ease-in-out infinite; }
 .bot-head-curious1 { animation: botHeadCurious1 1.4s ease-in-out infinite; }
 
-.bot-arm-l-idle { animation: botArmLeftIdle 2.5s ease-in-out infinite; }
+.bot-arm-l-idle { animation: botArmLeftLowered 3.2s ease-in-out infinite; }
 .bot-arm-l-greet0 { animation: botArmLeftWave 0.48s ease-in-out infinite; }
-.bot-arm-l-greet1 { animation: botArmLeftSteady 0.75s ease-in-out infinite; }
-.bot-arm-l-coach0 { animation: botArmLeftSteady 0.64s ease-in-out infinite; }
-.bot-arm-l-coach1 { animation: botArmLeftDemo 0.58s ease-in-out infinite; }
-.bot-arm-l-coach2 { animation: botArmLeftDemo 0.54s ease-in-out infinite; }
-.bot-arm-l-celebrate0 { animation: botArmLeftCheer 0.46s ease-in-out infinite; }
-.bot-arm-l-celebrate1 { animation: botArmLeftCheer 0.44s ease-in-out infinite; }
+.bot-arm-l-greet1 { animation: botArmLeftDemoOpen 0.75s ease-in-out infinite; }
+.bot-arm-l-work0 { animation: botArmLeftLowered 1.2s ease-in-out infinite; }
+.bot-arm-l-work1 { animation: botArmLeftDemoOpen 0.6s ease-in-out infinite; }
+.bot-arm-l-work2 { animation: botArmLeftDemoOpen 0.55s ease-in-out infinite reverse; }
+.bot-arm-l-steer0 { animation: botArmLeftSteer 0.9s ease-in-out infinite; }
+.bot-arm-l-steer1 { animation: botArmLeftSteer 0.9s ease-in-out infinite reverse; }
+.bot-arm-l-proud { animation: botArmLeftLowered 1.1s ease-in-out infinite; }
+.bot-arm-l-celebrate0, .bot-arm-l-celebrate1 { animation: botArmLeftCheer 0.46s ease-in-out infinite; }
 .bot-arm-l-warn { animation: botArmLeftGuard 0.42s ease-in-out infinite; }
-.bot-arm-l-curious0 { animation: botArmLeftPonder 1.4s ease-in-out infinite; }
-.bot-arm-l-curious1 { animation: botArmLeftSteady 1.4s ease-in-out infinite; }
+.bot-arm-l-curious0, .bot-arm-l-curious1 { animation: botArmLeftLowered 1.4s ease-in-out infinite; }
 
 .bot-arm-r-idle { animation: botArmRightIdle 3.1s ease-in-out infinite; }
-.bot-arm-r-greet0 { animation: botArmRightSteady 0.75s ease-in-out infinite; }
-.bot-arm-r-greet1 { animation: botArmRightWave 0.48s ease-in-out infinite; }
-.bot-arm-r-coach0 { animation: botArmRightPoint 0.58s ease-in-out infinite; }
-.bot-arm-r-coach1 { animation: botArmRightSteady 0.68s ease-in-out infinite; }
-.bot-arm-r-coach2 { animation: botArmRightPoint 0.54s ease-in-out infinite reverse; }
+.bot-arm-r-greet0 { animation: botArmRightIdle 0.75s ease-in-out infinite; }
+.bot-arm-r-greet1 { animation: botArmRightSalute 0.6s ease-in-out infinite; }
+.bot-arm-r-work0 { animation: botArmRightExplaining 0.58s ease-in-out infinite; }
+.bot-arm-r-work1 { animation: botArmRightDemo 0.62s ease-in-out infinite; }
+.bot-arm-r-work2 { animation: botArmRightExplaining 0.54s ease-in-out infinite reverse; }
+.bot-arm-r-steer0 { animation: botArmRightSteer 0.9s ease-in-out infinite reverse; }
+.bot-arm-r-steer1 { animation: botArmRightSteer 0.9s ease-in-out infinite; }
+.bot-arm-r-proud { animation: botArmRightSalute 1.1s ease-in-out infinite; }
 .bot-arm-r-celebrate0 { animation: botArmRightCheer 0.46s ease-in-out infinite; }
 .bot-arm-r-celebrate1 { animation: botArmRightCheer 0.44s ease-in-out infinite reverse; }
 .bot-arm-r-warn { animation: botArmRightGuard 0.42s ease-in-out infinite; }
-.bot-arm-r-curious0 { animation: botArmRightSteady 1.4s ease-in-out infinite; }
-.bot-arm-r-curious1 { animation: botArmRightPonder 1.4s ease-in-out infinite; }
+.bot-arm-r-curious0, .bot-arm-r-curious1 { animation: botArmRightThink 1.4s ease-in-out infinite; }
 
 .bot-door-l-idle { animation: botDoorIdle 4s ease-in-out infinite; }
 .bot-door-r-idle { animation: botDoorIdle 4s ease-in-out infinite reverse; }
-.bot-door-l-greet0, .bot-door-l-greet1, .bot-door-l-coach0, .bot-door-l-coach1, .bot-door-l-coach2, .bot-door-l-curious0, .bot-door-l-curious1 { animation: botDoorLeftOpen 0.75s ease-in-out infinite; }
-.bot-door-r-greet0, .bot-door-r-greet1, .bot-door-r-coach0, .bot-door-r-coach1, .bot-door-r-coach2, .bot-door-r-curious0, .bot-door-r-curious1 { animation: botDoorRightOpen 0.75s ease-in-out infinite; }
+.bot-door-l-greet0, .bot-door-l-greet1, .bot-door-l-work0, .bot-door-l-work1, .bot-door-l-work2, .bot-door-l-steer0, .bot-door-l-steer1, .bot-door-l-proud, .bot-door-l-curious0, .bot-door-l-curious1 { animation: botDoorLeftOpen 0.75s ease-in-out infinite; }
+.bot-door-r-greet0, .bot-door-r-greet1, .bot-door-r-work0, .bot-door-r-work1, .bot-door-r-work2, .bot-door-r-steer0, .bot-door-r-steer1, .bot-door-r-proud, .bot-door-r-curious0, .bot-door-r-curious1 { animation: botDoorRightOpen 0.75s ease-in-out infinite; }
 .bot-door-l-celebrate0, .bot-door-l-celebrate1 { animation: botDoorLeftOpen 0.42s ease-in-out infinite; }
 .bot-door-r-celebrate0, .bot-door-r-celebrate1 { animation: botDoorRightOpen 0.42s ease-in-out infinite; }
 .bot-door-l-warn { animation: botDoorLeftLock 0.36s ease-in-out infinite; }

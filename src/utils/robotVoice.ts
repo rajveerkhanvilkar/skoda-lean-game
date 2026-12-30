@@ -79,6 +79,27 @@ let lastSpokenKey = '';
 let lastSpokenAt = 0;
 let activeAudio: HTMLAudioElement | null = null;
 let activePlaySeq = 0;
+let speakingNow = false;
+const speechListeners = new Set<(speaking: boolean) => void>();
+
+function setSpeakingState(next: boolean): void {
+  if (speakingNow === next) return;
+  speakingNow = next;
+  speechListeners.forEach((cb) => {
+    try {
+      cb(next);
+    } catch {
+      // ignore listener error
+    }
+  });
+}
+
+export function subscribeRobotSpeech(cb: (speaking: boolean) => void): () => void {
+  speechListeners.add(cb);
+  return () => {
+    speechListeners.delete(cb);
+  };
+}
 
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.getVoices();
@@ -281,6 +302,7 @@ export function stopRobotSpeech() {
     }
     activeAudio = null;
   }
+  setSpeakingState(false);
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -289,8 +311,11 @@ export function stopRobotSpeech() {
   }
 }
 
-function speakBrowserFallback(clean: string, lang: Language): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+function speakBrowserFallback(clean: string, lang: Language, seq: number): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    setSpeakingState(false);
+    return;
+  }
   try {
     const synth = window.speechSynthesis;
     synth.cancel();
@@ -309,9 +334,19 @@ function speakBrowserFallback(clean: string, lang: Language): void {
     utter.rate = lang === 'en' ? 0.96 : 0.95;
     utter.volume = 1;
 
+    utter.onstart = () => {
+      if (seq === activePlaySeq) setSpeakingState(true);
+    };
+    utter.onend = () => {
+      if (seq === activePlaySeq) setSpeakingState(false);
+    };
+    utter.onerror = () => {
+      if (seq === activePlaySeq) setSpeakingState(false);
+    };
+
     synth.speak(utter);
   } catch {
-    // Graceful no-op when browser blocks or lacks TTS voices
+    if (seq === activePlaySeq) setSpeakingState(false);
   }
 }
 
@@ -346,16 +381,28 @@ export function speakRobot(
       const audio = new Audio(`/audio/tts/${clipPathKey}.mp3`);
       audio.volume = 1;
       activeAudio = audio;
+      setSpeakingState(true);
+      audio.onplaying = () => {
+        if (seq === activePlaySeq) setSpeakingState(true);
+      };
+      audio.onended = () => {
+        if (seq === activePlaySeq) {
+          activeAudio = null;
+          setSpeakingState(false);
+        }
+      };
       audio.onerror = () => {
         if (seq === activePlaySeq) {
-          speakBrowserFallback(clean, lang);
+          activeAudio = null;
+          speakBrowserFallback(clean, lang, seq);
         }
       };
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
           if (seq === activePlaySeq) {
-            speakBrowserFallback(clean, lang);
+            activeAudio = null;
+            speakBrowserFallback(clean, lang, seq);
           }
         });
       }
@@ -365,5 +412,5 @@ export function speakRobot(
     }
   }
 
-  speakBrowserFallback(clean, lang);
+  speakBrowserFallback(clean, lang, seq);
 }

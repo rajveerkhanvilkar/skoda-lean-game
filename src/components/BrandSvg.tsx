@@ -257,40 +257,80 @@ export const StaticPixarRobotAvatar: React.FC<{
   </div>
 );
 
-export type RobotMood = 'idle' | 'greet' | 'coach' | 'celebrate' | 'warn' | 'curious';
+export type RobotMood =
+  | 'idle'
+  | 'greet'
+  | 'celebrate'
+  | 'warn'
+  | 'curious'
+  | 'steer'
+  | 'work'
+  | 'proud';
 
 export function inferRobotMood(text?: string | null, talking = false): RobotMood {
   const s = (text || '').trim();
-  if (!s) return talking ? 'greet' : 'idle';
-  if (
-    /\b(wrong|oops|ouch|crash|collision|hazard|hit|missed|damage|careful|beware|danger|alert|heart|lost|mistake|blocked|overflow|stuck|galat|chook|bachke|bacho|sambhal|dhakka|nuksan|fail|retry|avoid|watch out|don't|stop)\b|गलत|धोका|सावधान|चूक|टक्कर/i.test(
-      s,
-    )
-  ) {
-    return 'warn';
+  if (!s) return talking ? 'work' : 'idle';
+
+  // 0. True conversational openings ("Hey buddy!", "Namaste!") stay authentic greet
+  if (/^(hey\b|hello\b|hi\b|namaste\b|namaskar\b|नमस्ते|नमस्कार)/i.test(s)) {
+    return 'greet';
   }
+
+  // 1. Celebrations, wins, milestones, praise, completions
   if (
-    /\b(bravo|awesome|perfect|great|excellent|super|clean|congrats|congratulations|milestone|winner|champion|hero|fast|combo|streak|complete|completed|mastered|shabash|wah|kamaal|badhai|bhari|mast|zabardast|100%|zero waste|well done|shift over)\b|शाबाश|कमाल|बधाई|भारी|मस्त/i.test(
+    /\b(congrats|congratulations|milestone|crossed|bravo|awesome|perfect|great job|excellent|super|promoted|equipped|launching|unlocked|solved|won|winner|champion|finish line|shabash|wah|kamaal|badhai|bhari|mast|zabardast|100%|zero waste|well done)\b|बधाई|शाबाश|कमाल|शाब्बास|अभिनंदन|उत्कृष्ट/i.test(
       s,
     )
   ) {
     return 'celebrate';
   }
+
+  // 2. Alerts, hazards, errors, collisions, clutter/trash urgency
   if (
-    /\?|\b(why|what|which|how|guess|wonder|think|mystery|kya|kaise|kyu|kaun|kaunsa|kasa|kay)\b|क्या|कैसे|क्यों|काय|कसे/i.test(
+    /\b(wrong|oops|ouch|crash|collision|hazard|dim|noise|heat|too slow|delayed|out of hearts|remaining|hearts|missed|damage|careful|beware|danger|alert|mistake|blocked|overflow|stuck|clutter|non-tools|irrelevant|trash|dustbin|dodge|watch out|galat|chook|bachke|bacho|dhakka|nuksan|fail|retry|avoid|stop)\b|गलत|धोका|सावधान|चूक|टक्कर|अंधेरा|शोर|गर्मी|कचरा|अनावश्यक|बेकार|देर हो गई/i.test(
+      s,
+    )
+  ) {
+    return 'warn';
+  }
+
+  // 3. Questions, searching, radar, spotting, wondering
+  if (
+    /\?|\b(find|spot|locate|radar|compass|which|why|how|guess|wonder|mystery|kya|kaise|kyu|kaun|kaunsa|kasa|kay|khojein|shodha)\b|क्या|कैसे|क्यों|काय|कसे|खोजें|शोधा/i.test(
       s,
     )
   ) {
     return 'curious';
   }
+
+  // 4. Driving, steering, trains, tracks, junctions, lanes, roadside team delivery
   if (
-    /\b(hello|hi|hey|welcome|namaste|namaskar|ready|start|let's go|lets go|lean arena|rajveer|chalo|shuru|tap to|tap me)\b|नमस्ते|नमस्कार|स्वागत/i.test(
+    /\b(drive|steer|lane|road|roadside|train|track|junction|traffic|lights|switch|intersection|curb|beside|mod|gaadi|raste|patari|सिग्नल)\b|गाड़ी|सड़क|बाएँ|दाएँ|ट्रेन|ट्रैक|रस्त्या|गाडी/i.test(
       s,
     )
   ) {
-    return 'greet';
+    return 'steer';
   }
-  return 'coach';
+
+  // 5. Pride, creator, Skoda heritage, tips, readiness
+  if (
+    /\b(rajveer|khanvilkar|psi|pro tip|production system|always ready|created by|master|waiting|play)\b|निर्मित|निर्मिती/i.test(
+      s,
+    )
+  ) {
+    return 'proud';
+  }
+
+  // 6. Hands-on factory actions, dragging, balancing, tools, tasks, sorting
+  if (
+    /\b(drag|drop|shadow|slot|gripper|robot|needs|assembling|return|hold|valve|fill|barrel|balance|tray|crane|pull|chair|monitor|stretch|clear|tap|swipe|takt|belt|conveyor|bin|put|pick|collect|adjust|lock|enter your nickname|choose)\b|ड्रैग|डालें|रखें|दबाएं|खींचें|भरें|संतुलित|स्ट्रेच|रोबोट|टैप|स्वाइप|उचला|ओढा|ठेवा|टाका|दाबा|निवडा/i.test(
+      s,
+    )
+  ) {
+    return 'work';
+  }
+
+  return talking ? 'work' : 'proud';
 }
 
 function hashSentenceVariant(text?: string | null): 0 | 1 | 2 {
@@ -317,31 +357,38 @@ export const PixarRobotAvatar: React.FC<{
 
   let pose = 'idle';
   if (talking) {
-    if (resolvedMood === 'coach' || resolvedMood === 'idle') {
-      pose = variant === 0 ? 'coach0' : variant === 1 ? 'coach1' : 'coach2';
-    } else if (resolvedMood === 'greet') {
+    if (resolvedMood === 'greet') {
       pose = variant === 1 ? 'greet1' : 'greet0';
     } else if (resolvedMood === 'celebrate') {
       pose = variant === 1 ? 'celebrate1' : 'celebrate0';
+    } else if (resolvedMood === 'warn') {
+      pose = 'warn';
     } else if (resolvedMood === 'curious') {
       pose = variant === 1 ? 'curious1' : 'curious0';
+    } else if (resolvedMood === 'steer') {
+      pose = variant === 1 ? 'steer1' : 'steer0';
+    } else if (resolvedMood === 'proud') {
+      pose = 'proud';
     } else {
-      pose = 'warn';
+      pose = variant === 0 ? 'work0' : variant === 1 ? 'work1' : 'work2';
     }
   }
 
   const haloColor =
     resolvedMood === 'warn'
-      ? 'rgba(255, 107, 74, 0.48)'
+      ? 'rgba(255, 107, 74, 0.5)'
       : resolvedMood === 'celebrate'
-        ? 'rgba(246, 177, 67, 0.52)'
-        : 'rgba(120, 250, 174, 0.42)';
+        ? 'rgba(246, 177, 67, 0.54)'
+        : resolvedMood === 'steer'
+          ? 'rgba(56, 189, 248, 0.44)'
+          : 'rgba(120, 250, 174, 0.44)';
 
   const vocalGradId = `talkVocalGlow-${uid}`;
   const warnVocalGradId = `warnVocalGlow-${uid}`;
   const mintBeamId = `headlightMint-${uid}`;
   const warnBeamId = `headlightWarn-${uid}`;
   const goldBeamId = `headlightGold-${uid}`;
+  const chinPlateId = `chinPlate-${uid}`;
 
   const activeBeamUrl =
     resolvedMood === 'warn'
@@ -349,6 +396,13 @@ export const PixarRobotAvatar: React.FC<{
       : resolvedMood === 'celebrate'
         ? `url(#${goldBeamId})`
         : `url(#${mintBeamId})`;
+
+  const hideHappySmile =
+    resolvedMood === 'warn' ||
+    resolvedMood === 'curious' ||
+    resolvedMood === 'steer' ||
+    resolvedMood === 'work' ||
+    !talking;
 
   return (
     <div
@@ -412,6 +466,11 @@ export const PixarRobotAvatar: React.FC<{
             <stop offset="55%" stopColor="#f6b143" stopOpacity="0.55" />
             <stop offset="100%" stopColor="#f6b143" stopOpacity="0" />
           </radialGradient>
+          <linearGradient id={chinPlateId} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#a0a7ab" />
+            <stop offset="50%" stopColor="#858b8f" />
+            <stop offset="100%" stopColor="#6f7579" />
+          </linearGradient>
         </defs>
 
         {/* Main Breathing Torso Coordinate Container */}
@@ -433,10 +492,10 @@ export const PixarRobotAvatar: React.FC<{
             <image href="/art/bot-rig/door-r.png" x="0" y="0" width="1024" height="1024" />
           </g>
 
-          {/* 2. Articulated Left Mechanical Arm */}
+          {/* 2. Articulated Left Mechanical Arm (shoulder pivot inside hood socket) */}
           <g
             className={`bot-arm-l-${pose}`}
-            style={{ transformBox: 'view-box', transformOrigin: '348px 376px' }}
+            style={{ transformBox: 'view-box', transformOrigin: '348px 386px' }}
           >
             <image href="/art/bot-rig/arm-l.png" x="0" y="0" width="1024" height="1024" />
           </g>
@@ -455,32 +514,32 @@ export const PixarRobotAvatar: React.FC<{
           {/* Dynamic Mood Headlight Flares when active */}
           {talking && (
             <g>
-              <circle cx="384" cy="410" r={resolvedMood === 'celebrate' ? 40 : 34} fill={activeBeamUrl} />
-              <circle cx="576" cy="402" r={resolvedMood === 'celebrate' ? 40 : 34} fill={activeBeamUrl} />
+              <circle cx="384" cy="410" r={resolvedMood === 'celebrate' ? 42 : 34} fill={activeBeamUrl} />
+              <circle cx="576" cy="402" r={resolvedMood === 'celebrate' ? 42 : 34} fill={activeBeamUrl} />
             </g>
           )}
 
-          {/* 5. Articulated Helmet Head + Dynamic Mood Expressions + Blinking Eyelids + Talking Jaw */}
+          {/* 5. Articulated Helmet Head + Emotion Eyes + Brows + Dynamic Metallic Mouth Faceplate */}
           <g
             className={`bot-head-${pose}`}
             style={{ transformBox: 'view-box', transformOrigin: '528px 282px' }}
           >
             <image href="/art/bot-rig/head.png" x="0" y="0" width="1024" height="1024" />
 
-            {/* Happy ^ ^ Glowing Optic Arcs on Celebrate */}
+            {/* Happy ^ ^ Glowing Optic Arcs on Celebrate (exact eye centers: 496,200 and 573,198) */}
             {resolvedMood === 'celebrate' && (
               <g>
-                <rect x="464" y="179" width="54" height="44" rx="16" fill="#0d221c" />
-                <rect x="540" y="179" width="54" height="44" rx="16" fill="#0d221c" />
+                <rect x="472" y="177" width="48" height="44" rx="16" fill="#0d221c" />
+                <rect x="549" y="177" width="48" height="44" rx="16" fill="#0d221c" />
                 <path
-                  d="M472 208 Q491 182 510 208"
+                  d="M478 208 Q496 184 514 208"
                   fill="none"
                   stroke="#78faae"
                   strokeWidth="8"
                   strokeLinecap="round"
                 />
                 <path
-                  d="M548 208 Q567 182 586 208"
+                  d="M555 206 Q573 182 591 206"
                   fill="none"
                   stroke="#78faae"
                   strokeWidth="8"
@@ -494,69 +553,129 @@ export const PixarRobotAvatar: React.FC<{
               <>
                 <rect
                   className="bot-eyelid"
-                  x="466"
-                  y="181"
-                  width="50"
+                  x="472"
+                  y="179"
+                  width="46"
                   height="42"
                   rx="16"
                   fill="#8c1618"
-                  style={{ transformBox: 'view-box', transformOrigin: '491px 181px' }}
+                  style={{ transformBox: 'view-box', transformOrigin: '495px 179px' }}
                 />
                 <rect
                   className="bot-eyelid"
-                  x="542"
-                  y="181"
-                  width="50"
+                  x="551"
+                  y="178"
+                  width="46"
                   height="42"
                   rx="16"
                   fill="#8c1618"
-                  style={{ transformBox: 'view-box', transformOrigin: '567px 181px' }}
+                  style={{ transformBox: 'view-box', transformOrigin: '574px 178px' }}
                 />
               </>
             )}
 
-            {/* Warn Expression: Amber Eye Tint + Stern V-Shaped Brow Armor Plates */}
+            {/* Warn Expression: Amber Eye Sheen + Stern Crimson V-Shaped Brow Armor Plates */}
             {resolvedMood === 'warn' && (
               <g>
-                <rect x="467" y="183" width="48" height="36" rx="14" fill="#ff6b4a" opacity="0.34" />
-                <rect x="543" y="183" width="48" height="36" rx="14" fill="#ff6b4a" opacity="0.34" />
-                <polygon points="462,175 519,192 516,202 462,188" fill="#6b0f12" stroke="#3a0709" strokeWidth="2" />
-                <polygon points="596,175 539,192 542,202 596,188" fill="#6b0f12" stroke="#3a0709" strokeWidth="2" />
+                <rect x="474" y="180" width="42" height="39" rx="14" fill="#ff6b4a" opacity="0.38" />
+                <rect x="553" y="179" width="42" height="39" rx="14" fill="#ff6b4a" opacity="0.38" />
+                <polygon points="468,172 522,193 519,203 466,186" fill="#6b0f12" stroke="#3a0709" strokeWidth="2" />
+                <polygon points="602,172 548,193 551,203 604,186" fill="#6b0f12" stroke="#3a0709" strokeWidth="2" />
               </g>
             )}
 
-            {/* Curious Expression: Asymmetric Raised Brow + Focused Visor Plate */}
+            {/* Curious Expression: Asymmetric Raised Left Brow + Lowered Right Brow */}
             {resolvedMood === 'curious' && (
               <g>
                 <path
-                  d="M463 176 Q491 163 517 177 L515 184 Q491 172 465 183 Z"
+                  d="M469 175 Q496 161 521 176 L519 183 Q496 170 471 182 Z"
                   fill="#6b0f12"
                   stroke="#3a0709"
                   strokeWidth="1.5"
                 />
-                <rect x="541" y="180" width="52" height="9" rx="4" fill="#6b0f12" stroke="#3a0709" strokeWidth="1.5" />
+                <rect x="549" y="179" width="50" height="9" rx="4" fill="#6b0f12" stroke="#3a0709" strokeWidth="1.5" />
               </g>
             )}
 
-            {/* Coach Expression: Focused Tactical Brow Ridge */}
-            {resolvedMood === 'coach' && talking && (
-              <g opacity="0.88">
-                <rect x="464" y="178" width="52" height="7" rx="3" fill="#701012" />
-                <rect x="542" y="178" width="52" height="7" rx="3" fill="#701012" />
+            {/* Steer / Work Expression: Focused Tactical Visor Brow Plates */}
+            {(resolvedMood === 'steer' || resolvedMood === 'work') && talking && (
+              <g opacity="0.92">
+                <rect x="471" y="176" width="48" height="8" rx="3.5" fill="#701012" />
+                <rect x="550" y="175" width="48" height="8" rx="3.5" fill="#701012" />
               </g>
             )}
 
-            {/* Dynamic Voice Cavity & Articulated Silver Lower Jaw while speaking */}
-            {talking && (
+            {/* Seamless Brushed-Metallic Chin Faceplate replacing permanent happy teeth for non-greet moods */}
+            {hideHappySmile && (
+              <g>
+                <path
+                  d="M481 226 Q529 221 576 226 Q574 268 552 275 Q529 279 506 275 Q484 268 481 226 Z"
+                  fill={`url(#${chinPlateId})`}
+                  stroke="#494f55"
+                  strokeWidth="1.5"
+                />
+                {!talking ? (
+                  /* Calm closed robot mouth seam at rest (or proud smirk) */
+                  resolvedMood === 'warn' ? (
+                    <path
+                      d="M498 254 Q529 240 560 254"
+                      fill="none"
+                      stroke="#2b2626"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                    />
+                  ) : resolvedMood === 'curious' ? (
+                    <ellipse cx="534" cy="249" rx="10" ry="8" fill="#1b2429" stroke="#535c63" strokeWidth="2" />
+                  ) : resolvedMood === 'proud' ? (
+                    <path
+                      d="M498 249 Q531 258 561 240"
+                      fill="none"
+                      stroke="#202a2e"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                  ) : (
+                    <path
+                      d="M499 246 Q529 257 559 245"
+                      fill="none"
+                      stroke="#252f34"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                  )
+                ) : resolvedMood === 'warn' ? (
+                  /* Talking Stern Frown Vocal Slot */
+                  <g className="bot-talk-jaw" style={{ transformBox: 'view-box', transformOrigin: '529px 248px' }}>
+                    <path
+                      d="M495 256 Q529 236 563 256 Q550 264 529 257 Q508 264 495 256 Z"
+                      fill="#1d181a"
+                      stroke="#4b3a3a"
+                      strokeWidth="2"
+                    />
+                    <ellipse cx="529" cy="252" rx="24" ry="5" fill={`url(#${warnVocalGradId})`} />
+                  </g>
+                ) : resolvedMood === 'curious' ? (
+                  /* Talking Inquisitive Rounded 'O' Mouth */
+                  <g className="bot-talk-jaw" style={{ transformBox: 'view-box', transformOrigin: '533px 249px' }}>
+                    <ellipse cx="533" cy="249" rx="15" ry="12" fill="#182028" stroke="#444c54" strokeWidth="2" />
+                    <ellipse cx="533" cy="249" rx="11" ry="8" fill={`url(#${vocalGradId})`} />
+                  </g>
+                ) : (
+                  /* Focused Talking Mechanical Grille (Work / Steer) */
+                  <g className="bot-talk-jaw" style={{ transformBox: 'view-box', transformOrigin: '529px 248px' }}>
+                    <rect x="494" y="238" width="70" height="20" rx="10" fill="#161f24" stroke="#454e56" strokeWidth="2" />
+                    <ellipse cx="529" cy="248" rx="30" ry="7" fill={`url(#${vocalGradId})`} />
+                    <line x1="504" y1="248" x2="554" y2="248" stroke="#c8d0d6" strokeWidth="2.5" strokeLinecap="round" opacity="0.72" />
+                  </g>
+                )}
+              </g>
+            )}
+
+            {/* Dynamic Vocal Jaw Overlay for Greet, Celebrate, & Proud when talking */}
+            {talking && !hideHappySmile && (
               <g className="bot-talk-jaw" style={{ transformBox: 'view-box', transformOrigin: '528px 245px' }}>
                 <ellipse cx="528" cy="251" rx="34" ry="11" fill="#182028" />
-                <ellipse
-                  cx="528"
-                  cy="251"
-                  rx="28"
-                  ry="8"
-                  fill={resolvedMood === 'warn' ? `url(#${warnVocalGradId})` : `url(#${vocalGradId})`}
-                />
+                <ellipse cx="528" cy="251" rx="28" ry="8" fill={`url(#${vocalGradId})`} />
                 <path
                   d={
                     resolvedMood === 'celebrate'

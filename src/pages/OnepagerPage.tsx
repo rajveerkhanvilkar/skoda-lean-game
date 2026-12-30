@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { pick } from '../i18n/translations';
-import { speakRobot } from '../utils/robotVoice';
+import { speakRobot, subscribeRobotSpeech } from '../utils/robotVoice';
 import { getGameBySlug } from '../data/games';
 import { BrainGearSymbol, GameCardIcon, MascotSvg, PixarRobotAvatar } from '../components/BrandSvg';
 
@@ -12,6 +12,15 @@ export const OnepagerPage: React.FC = () => {
   const navigate = useNavigate();
   const { player, lang, t } = useApp();
   const [talking, setTalking] = useState(false);
+  const muteTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const unsub = subscribeRobotSpeech((speaking) => setTalking(speaking));
+    return () => {
+      unsub();
+      if (muteTimerRef.current !== undefined) window.clearTimeout(muteTimerRef.current);
+    };
+  }, []);
 
   const game = getGameBySlug(slug);
   const title = game ? pick(game.name, lang) : t('onepagerTitle');
@@ -22,9 +31,16 @@ export const OnepagerPage: React.FC = () => {
   const bubble = game ? pick(game.onepagerTip, lang) : t('onepagerMainBubble');
 
   const handleSpeak = () => {
+    if (muteTimerRef.current !== undefined) window.clearTimeout(muteTimerRef.current);
     setTalking(true);
-    speakRobot(bubble, lang, player.soundEnabled, true);
-    window.setTimeout(() => setTalking(false), 2600);
+    if (player.soundEnabled) {
+      speakRobot(bubble, lang, true, true);
+    } else {
+      muteTimerRef.current = window.setTimeout(
+        () => setTalking(false),
+        Math.min(5000, Math.max(2200, bubble.length * 48)),
+      );
+    }
   };
 
   return (

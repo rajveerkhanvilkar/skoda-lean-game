@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, Lock, Volume2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ROBOT_QUIPS } from '../i18n/translations';
-import { speakRobot } from '../utils/robotVoice';
+import { speakRobot, subscribeRobotSpeech } from '../utils/robotVoice';
 import { DiagonalSkodaFooter, PixarRobotAvatar } from '../components/BrandSvg';
 import { TopBar } from '../components/TopBar';
 
@@ -20,6 +20,15 @@ export const OnboardingPage: React.FC = () => {
   const [duplicateConfirmed, setDuplicateConfirmed] = useState(false);
   const [chatIdx, setChatIdx] = useState(-1);
   const [talking, setTalking] = useState(false);
+  const muteTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const unsub = subscribeRobotSpeech((speaking) => setTalking(speaking));
+    return () => {
+      unsub();
+      if (muteTimerRef.current !== undefined) window.clearTimeout(muteTimerRef.current);
+    };
+  }, []);
 
   const chats = ROBOT_QUIPS[lang].onboardingChats;
   const activeBubble = isEditMode
@@ -32,9 +41,16 @@ export const OnboardingPage: React.FC = () => {
     const next = chatIdx + 1;
     setChatIdx(next);
     const msg = isEditMode ? t('editBubble') : chats[next % chats.length];
+    if (muteTimerRef.current !== undefined) window.clearTimeout(muteTimerRef.current);
     setTalking(true);
-    speakRobot(msg, lang, player.soundEnabled, true);
-    window.setTimeout(() => setTalking(false), 2600);
+    if (player.soundEnabled) {
+      speakRobot(msg, lang, true, true);
+    } else {
+      muteTimerRef.current = window.setTimeout(
+        () => setTalking(false),
+        Math.min(5000, Math.max(2200, msg.length * 48)),
+      );
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

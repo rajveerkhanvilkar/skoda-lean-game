@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Check, ChevronRight, Volume2 } from 'lucide-react';
 import { GAMES } from '../data/games';
 import { useApp } from '../context/AppContext';
 import { ROBOT_QUIPS, formatNumber, pick } from '../i18n/translations';
-import { speakRobot } from '../utils/robotVoice';
+import { speakRobot, subscribeRobotSpeech } from '../utils/robotVoice';
 import {
   CreatedByFooter,
   GameCardIcon,
@@ -18,6 +18,15 @@ export const HubPage: React.FC = () => {
   const { player, lang, t, totalScore, playedGamesCount } = useApp();
   const [chatIdx, setChatIdx] = useState(-1);
   const [talking, setTalking] = useState(false);
+  const muteTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const unsub = subscribeRobotSpeech((speaking) => setTalking(speaking));
+    return () => {
+      unsub();
+      if (muteTimerRef.current !== undefined) window.clearTimeout(muteTimerRef.current);
+    };
+  }, []);
 
   if (!player.nickname) {
     return <Navigate to="/onboarding" replace />;
@@ -30,9 +39,16 @@ export const HubPage: React.FC = () => {
     const next = chatIdx + 1;
     setChatIdx(next);
     const msg = hubChats[next % hubChats.length];
+    if (muteTimerRef.current !== undefined) window.clearTimeout(muteTimerRef.current);
     setTalking(true);
-    speakRobot(msg, lang, player.soundEnabled, true);
-    window.setTimeout(() => setTalking(false), 2800);
+    if (player.soundEnabled) {
+      speakRobot(msg, lang, true, true);
+    } else {
+      muteTimerRef.current = window.setTimeout(
+        () => setTalking(false),
+        Math.min(5000, Math.max(2200, msg.length * 48)),
+      );
+    }
   };
 
   const getCompletedLabel = () => {

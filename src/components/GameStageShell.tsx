@@ -3,7 +3,7 @@ import { MessageSquare, Volume2, VolumeX, Play, ChevronLeft, SkipForward, HelpCi
 import { useApp } from '../context/AppContext';
 import { PixarRobotAvatar, SideRobotArm } from './BrandSvg';
 import { ROBOT_QUIPS, formatNumber } from '../i18n/translations';
-import { speakRobot, stopRobotSpeech } from '../utils/robotVoice';
+import { speakRobot, stopRobotSpeech, subscribeRobotSpeech } from '../utils/robotVoice';
 import { GameResult } from '../types';
 
 export type GamePhase = 'splash' | 'tutorial' | 'playing' | 'ended';
@@ -71,17 +71,28 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
     setShowBubble(true);
     setIsTalking(true);
 
-    if (phase === 'playing' || phase === 'tutorial' || phase === 'ended') {
-      speakRobot(activeSpeech, lang, speechActive);
+    let unsubSpeech: (() => void) | undefined;
+    let fallbackTalkTimer: number | undefined;
+
+    if (speechActive && (phase === 'playing' || phase === 'tutorial' || phase === 'ended')) {
+      unsubSpeech = subscribeRobotSpeech((speaking) => {
+        setIsTalking(speaking);
+      });
+      speakRobot(activeSpeech, lang, true);
+    } else {
+      fallbackTalkTimer = window.setTimeout(
+        () => setIsTalking(false),
+        Math.min(4800, Math.max(2200, activeSpeech.length * 48)),
+      );
     }
 
-    const talkTimer = window.setTimeout(() => setIsTalking(false), 3000);
     let hideTimer: number | undefined;
     if (phase === 'playing' && !guide?.active) {
-      hideTimer = window.setTimeout(() => setShowBubble(false), 3600);
+      hideTimer = window.setTimeout(() => setShowBubble(false), Math.min(6200, Math.max(3600, activeSpeech.length * 55)));
     }
     return () => {
-      window.clearTimeout(talkTimer);
+      if (unsubSpeech) unsubSpeech();
+      if (fallbackTalkTimer !== undefined) window.clearTimeout(fallbackTalkTimer);
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
     };
   }, [activeSpeech, guide?.active, lang, phase, player.commentsEnabled, speechActive]);
@@ -96,8 +107,11 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
     const say = activeSpeech || voiceover || robotMeta.tapToTalk;
     setShowBubble(true);
     setIsTalking(true);
-    speakRobot(say, lang, player.soundEnabled, true);
-    window.setTimeout(() => setIsTalking(false), 2600);
+    if (player.soundEnabled) {
+      speakRobot(say, lang, true, true);
+    } else {
+      window.setTimeout(() => setIsTalking(false), 2600);
+    }
     if (onReplayGuide && !guide?.active && (phase === 'playing' || phase === 'tutorial')) {
       onReplayGuide();
     }
@@ -392,7 +406,7 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
           >
             <div className="game-splash-wrap">
               <div className="game-splash-circle">
-                <PixarRobotAvatar size="100%" talking ringColor="transparent" mood="greet" message={voiceover || t('play')} />
+                <PixarRobotAvatar size="100%" talking ringColor="transparent" mood="proud" message={voiceover || t('play')} />
               </div>
               <div className="game-splash-card">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -431,7 +445,7 @@ export const GameStageShell: React.FC<GameStageShellProps> = ({
                   talking={isTalking}
                   ringColor="transparent"
                   message={voiceover || `${t('shiftOver')} ${result.score}`}
-                  mood={result.score >= 2500 ? 'celebrate' : result.score > 0 ? 'greet' : 'coach'}
+                  mood={result.score >= 2500 ? 'celebrate' : result.score > 0 ? 'proud' : 'warn'}
                 />
               </div>
               <div className="game-splash-card">
